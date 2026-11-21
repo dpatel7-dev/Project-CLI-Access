@@ -25,6 +25,9 @@ One command for every project. Type `pca`, pick one with the arrow keys, press E
 | [hey](https://github.com/dpatel7-dev/hey) | say what you want to do, get the terminal command, explained | `hey` |
 | [morph](https://github.com/dpatel7-dev/morph) | convert any file to any other, on your own computer (needs Python 3) | `morph` |
 | [shoo](https://github.com/dpatel7-dev/shoo) | blocks ads on your whole Mac, YouTube included | `shoo` |
+| [magpie](https://github.com/dpatel7-dev/magpie) | remembers everything you copy; ⌃⌥V pastes something from earlier (Mac) | `magpie` |
+| [medic](https://github.com/dpatel7-dev/medic) | a checkup for your Mac: why it's slow, hot or low on battery, with safe fixes | `medic` |
+| [flash](https://github.com/dpatel7-dev/flash) | study cards that come back just before you'd forget them; plans for your test date | `flash` |
 
 ## Install
 
