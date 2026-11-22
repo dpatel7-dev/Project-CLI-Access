@@ -18,6 +18,7 @@ const HELP = `
   pca remove <name>       uninstall a project    pca uninstall           remove pca itself
   pca auto on|off         update by itself when it starts (on unless you turn it off)
   pca auto daily|nodaily  also update once a day, even when pca isn't opened
+  pca look light|dark|auto   light or dark for every app (auto: like your Mac). In pca: press L
   pca --version
 
   Projects: ${Apps.APPS.map((a) => `${a.cmd} (${a.name})`).join(', ')}
@@ -45,6 +46,15 @@ async function main(argv) {
       const st = Apps.status(a);
       say(`  ${A.paint('●', { fg: st ? a.color : '#555555' })} ${a.cmd.padEnd(8)} ${a.name.padEnd(17)} ${st ? `v${st.version}` : 'not installed'}`);
     }
+    return 0;
+  }
+  if (cmd === 'look' || cmd === 'light' || cmd === 'dark' || cmd === 'theme') {
+    const Look = require('./look');
+    const want = cmd === 'light' || cmd === 'dark' ? cmd : rest[0];
+    if (!want) { say(`  The look is ${Look.read()}${Look.read() === 'auto' ? ' (like your Mac)' : ''}. Change it: pca look light, pca look dark, pca look auto`); return 0; }
+    if (!Look.LOOKS.includes(want)) { say('  Use: pca look light, pca look dark, or pca look auto'); return 1; }
+    Look.write(want);
+    say(`  ${want === 'auto' ? 'Following your Mac' : want === 'light' ? 'Light' : 'Dark'} for every app now. Open windows switch within a few seconds; the rest the next time you open them.`);
     return 0;
   }
   if (cmd === 'auto') {

@@ -127,3 +127,24 @@ test('keeps everything up to date: finds what is behind and updates it quietly',
     server.close();
   }
 });
+
+test('light or dark for every app: one setting, the right theme, and pages that follow it', () => {
+  const fs = require('fs'), os = require('os'), path = require('path');
+  process.env.DJP7_LOOK_FILE = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'look-')), 'look');
+  delete process.env.DJP7_LOOK;
+  const Look = require('../src/look');
+  assert.strictEqual(Look.read(), 'auto');
+  Look.write('light');
+  assert.strictEqual(fs.readFileSync(process.env.DJP7_LOOK_FILE, 'utf8').trim(), 'light');
+  const opts = { light: 'linen', dark: 'walnut', isLight: (n) => n === 'linen' };
+  assert.strictEqual(Look.pick('walnut', opts), 'linen');
+  Look.write('dark');
+  assert.strictEqual(Look.pick('linen', opts), 'walnut');
+  Look.write('auto');
+  assert.strictEqual(Look.pick('linen', opts), 'linen', 'auto keeps your own choice');
+  assert.throws(() => Look.write('purple'));
+  const page = Look.inject('<!doctype html><html><head><title>x</title></head><body></body></html>', 'light', '/s/__look');
+  assert.match(page, /<head><script>\(function\(\)\{var L="light",U="\/s\/__look"/);
+  assert.match(Look.inject('<head>', 'dark', '', '/look.js'), /<script src="\/look.js"><\/script>/);
+  new Function(Look.body('dark', '/x')); // valid JavaScript
+});

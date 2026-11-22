@@ -19,11 +19,32 @@ const U = require('./updates');
 const { Tui, fit, center, spread } = require('./tui');
 const pkg = require('../package.json');
 
-const PAPER = { bg: '#121417', fg: '#e4e6ea' };
-const DIM = '#80868f';
-const FAINT = '#41464e';
-const dim = (s) => A.paint(s, { fg: DIM });
-const faint = (s) => A.paint(s, { fg: FAINT });
+const Look = require('./look');
+
+// pca paints its own background: dark, or light (press L; every app follows)
+const PAPERS = {
+  dark: { bg: '#121417', fg: '#e4e6ea', dim: '#80868f', faint: '#41464e' },
+  light: { bg: '#f6f5f2', fg: '#1d1c1a', dim: '#6b6f78', faint: '#a9a49a' },
+};
+let P = PAPERS.dark;
+const dim = (s) => A.paint(s, { fg: P.dim });
+const faint = (s) => A.paint(s, { fg: P.faint });
+/** An app's colour, darkened when it would be too pale to read on light paper. */
+function tone(c) {
+  if (P !== PAPERS.light) return c;
+  const n = parseInt(String(c).slice(1), 16);
+  let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  if (lum < 0.55) return c;
+  const k = 0.55 / lum * 0.82;
+  r = Math.round(r * k); g = Math.round(g * k); b = Math.round(b * k);
+  return '#' + [r, g, b].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+const LOOK_SAY = {
+  light: 'Light, for every app: pca, their windows and side panels. Press L again for dark.',
+  dark: 'Dark, for every app: pca, their windows and side panels. Press L again to follow your Mac.',
+  auto: 'Following your Mac: light by day, dark at night (if your Mac does that). Press L for light.',
+};
 
 class App {
   constructor({ input = process.stdin, output = process.stdout } = {}) {
@@ -32,7 +53,9 @@ class App {
     this.flash = null;
     this.armed = null;
     this.refresh();
-    this.ui = new Tui({ input, output, paper: PAPER, render: (w, h) => this.frame(w, h) });
+    this.look = Look.read();
+    P = PAPERS[Look.resolved()];
+    this.ui = new Tui({ input, output, paper: { bg: P.bg, fg: P.fg }, render: (w, h) => this.frame(w, h) });
     this.ui.on('key', (s, k) => this.onKey(s, k));
     this.ui.on('mouse', (m) => { if (m.click && this.hit) { const i = this.hit(m.x, m.y); if (i >= 0) { if (i === this.sel) this.open(); else this.sel = i; this.ui.schedule(); } } });
   }
@@ -44,6 +67,8 @@ class App {
       this.done = resolve;
       this.ui.start();
       this.ticker = setInterval(() => { if (this.flash && this.flash.until < Date.now()) { this.flash = null; this.ui.schedule(); } }, 300);
+      // following the Mac: notice when it switches between light and dark
+      this.lookTicker = setInterval(() => { if (Look.read() === 'auto' && PAPERS[Look.resolved()] !== P) this.paint(); }, 15000);
       this.autoUpdate();
     });
   }
@@ -79,7 +104,7 @@ class App {
 
   /** pca itself was just updated: start the new one in its place. */
   restart() {
-    clearInterval(this.ticker);
+    clearInterval(this.ticker); clearInterval(this.lookTicker);
     this.ui.stop();
     process.stdout.write('\n  Project CLI Access was updated. Starting the new one…\n');
     const { spawnSync } = require('child_process');
@@ -88,7 +113,7 @@ class App {
   }
 
   quit() {
-    clearInterval(this.ticker);
+    clearInterval(this.ticker); clearInterval(this.lookTicker);
     this.ui.stop();
     if (this.done) this.done();
   }
@@ -156,6 +181,18 @@ class App {
     });
   }
 
+  /** Light, dark, or follow the Mac: for pca and every app. */
+  cycleLook() {
+    const next = { auto: 'light', light: 'dark', dark: 'auto' }[Look.read()] || 'light';
+    Look.write(next);
+    this.paint();
+    this.say(LOOK_SAY[next], 7000);
+  }
+  paint() {
+    P = PAPERS[Look.resolved()];
+    this.ui.setPaper({ bg: P.bg, fg: P.fg });
+  }
+
   onKey(s, k) {
     if (k.ctrl && (k.name === 'c' || k.name === 'd')) return this.quit();
     const n = Apps.APPS.length;
@@ -167,6 +204,7 @@ class App {
     else if (s === 'U') this.update(true);
     else if (s === 'x') this.remove();
     else if (s === 'w' || s === 'n') this.whatsNew();
+    else if (s === 'l' || s === 'L') this.cycleLook();
     else if (s === 'q' || k.name === 'escape') return this.quit();
     if (s !== 'x') this.armed = null;
     this.ui.schedule();
@@ -210,9 +248,10 @@ class App {
     const app = Apps.APPS[this.sel];
     const st = this.state[this.sel];
     const what = st ? `enter opens ${app.cmd}` : `enter installs and opens ${app.cmd}`;
-    const hint = W - left >= 100 ? `← → choose · ${what} · w what's new · u update · U update all · x remove · q quit` : `← → · enter open · w new · u update · x remove · q quit`;
+    const lk = { auto: 'follows Mac', light: 'light', dark: 'dark' }[Look.read()];
+    const hint = W - left >= 116 ? `← → choose · ${what} · w what's new · u update · U update all · l look: ${lk} · x remove · q quit` : `← → · enter open · w new · u update · l look: ${lk} · x remove · q quit`;
     const busyApp = this.busy && (Apps.APPS.find((a) => a.id === this.busy.id) || { color: '#d9d4e8' });
-    const footer = this.flash ? A.paint(this.flash.text, { fg: app.color }) : this.busy ? A.paint('↻ ' + this.busy.text, { fg: busyApp.color }) : dim(hint);
+    const footer = this.flash ? A.paint(this.flash.text, { fg: tone(app.color) }) : this.busy ? A.paint('↻ ' + this.busy.text, { fg: tone(busyApp.color) }) : dim(hint);
     lines.push(' '.repeat(left) + A.clip(footer, Math.max(10, W - left - 1)));
     lines.push('');
     lines.push(' '.repeat(left) + faint(`from ${Apps.site().replace(/^https?:\/\//, '')}`));
@@ -223,27 +262,27 @@ class App {
   }
 
   card(app, st, on, w, full) {
-    const border = on ? app.color : FAINT;
+    const border = on ? tone(app.color) : P.faint;
     const B = (s) => A.paint(s, { fg: border });
     const inner = w - 2;
     const out = [];
     out.push(B('╭' + '─'.repeat(inner) + '╮'));
     if (full) {
-      const pic = S.picture(app.grid, app.mini, app.ink, { bg: PAPER.bg });
+      const pic = S.picture(app.grid, app.mini, app.ink, { bg: P.bg });
       // every card's picture sits on the same line, so the names line up
       for (let i = pic.length; i < (this.picH || 0); i++) out.push(B('│') + ' '.repeat(inner) + B('│'));
       for (const l of pic) out.push(B('│') + center(l, inner) + B('│'));
     }
     const row = (s) => out.push(B('│') + fit(' ' + A.clip(s, inner - 2), inner) + B('│'));
-    row(A.paint(app.name, { bold: true, fg: on ? app.color : PAPER.fg }));
+    row(A.paint(app.name, { bold: true, fg: on ? tone(app.color) : P.fg }));
     row(dim(app.about));
     if (full) row(faint(app.more));
     const want = this.behind && this.behind[app.id];
     const now = this.busy && this.busy.id === app.id;
     row(!st ? faint('not installed yet')
-      : now ? A.paint('↻ ', { fg: app.color }) + dim(`v${st.version} → ${want || 'newest'}`)
-        : want ? A.paint('↑ ', { fg: '#f2b33d' }) + dim(`v${st.version}`) + A.paint(`  ${want} is out`, { fg: '#f2b33d' })
-          : A.paint('✓ ', { fg: app.color }) + dim(`v${st.version}`) + faint(`  ·  ${app.cmd}`));
+      : now ? A.paint('↻ ', { fg: tone(app.color) }) + dim(`v${st.version} → ${want || 'newest'}`)
+        : want ? A.paint('↑ ', { fg: tone('#f2b33d') }) + dim(`v${st.version}`) + A.paint(`  ${want} is out`, { fg: tone('#f2b33d') })
+          : A.paint('✓ ', { fg: tone(app.color) }) + dim(`v${st.version}`) + faint(`  ·  ${app.cmd}`));
     out.push(B('╰' + '─'.repeat(inner) + '╯'));
     return out;
   }

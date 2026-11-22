@@ -57,6 +57,7 @@ Then open a new terminal window and type `pca`. You don't need anything else fir
 | u | update the chosen project |
 | U | check for updates now and get them all |
 | w | what's new in the chosen project |
+| l | light, dark, or follow your Mac, for pca and every app (also: `pca look light`, `pca look dark`, `pca look auto`) |
 | x then x | uninstall the chosen project |
 | q | quit |
 

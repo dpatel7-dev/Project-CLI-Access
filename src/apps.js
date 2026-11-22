@@ -436,7 +436,7 @@ const APPS = [
     // the small picture, made of whole cells (macOS Terminal)
     mini: ['............', '.........k..', '..kkkkk.kEk.', '.krobaykkHHk', 'krrobayykHeH', 'krrobayykHHn', 'kTkkkkkkkkkk', 'T.kHk.kHk...', '...k...k....'],
     ink: { k: '#6b5446', y: '#ffd23f', a: '#ffae1a', o: '#ff8a1f', b: '#c4541a', r: '#f2541b', H: '#e8b89a', E: '#d48f72', e: '#1a1310', n: '#1a1310', t: '#c9885a', T: '#e0a07c' },
-    mascot: 'Dilly',
+    mascot: 'Bastion',
   },
 ];
 
