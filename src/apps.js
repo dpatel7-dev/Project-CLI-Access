@@ -409,7 +409,7 @@ function launch(app, args = []) {
   const st = status(app);
   const exe = (st && st.launcher) || app.cmd;
   return new Promise((resolve) => {
-    const child = spawn(exe, args, { stdio: 'inherit', shell: process.platform === 'win32' && /\.cmd$/i.test(exe) });
+    const child = spawn(exe, args, { stdio: 'inherit', shell: process.platform === 'win32' && /\.cmd$/i.test(exe), env: { ...process.env, PCA_OPENED: '1' } });
     child.on('error', () => resolve(127));
     child.on('exit', (code) => resolve(code === null ? 0 : code));
   });

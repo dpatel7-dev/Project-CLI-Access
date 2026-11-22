@@ -90,6 +90,8 @@ test('the picker draws every project and opens the chosen one', async () => {
   for (let i = 0; i < 40 && !fs.existsSync(out); i++) await new Promise((r) => setTimeout(r, 50));
   assert.strictEqual(fs.readFileSync(out, 'utf8').trim(), 'tot');
   await new Promise((r) => setTimeout(r, 100));
+  input.write('\r'); // it finished at once, so pca waits for Enter before coming back
+  await new Promise((r) => setTimeout(r, 100));
   input.write('q');
   await done;
 });

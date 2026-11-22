@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.9.1
+- When an app stops with a problem, or finishes so fast you couldn't read it, pca now keeps it on screen until you press Enter, instead of jumping straight back with "Back from …".
+
 ## 1.9.0
 - New: **magpie** (Pica the magpie): remembers everything you copy. Press ⌃⌥V in any app, type a word, and something you copied earlier is back on your clipboard. Skips passwords. Mac only.
 - New: **medic** (Lotl the axolotl): a checkup for your Mac. Why it's slow, hot or low on battery, in plain words, with safe fixes, and a battery diary that finds what drains it. Mac only.

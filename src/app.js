@@ -28,6 +28,7 @@ const faint = (s) => A.paint(s, { fg: FAINT });
 class App {
   constructor({ input = process.stdin, output = process.stdout } = {}) {
     this.sel = 0;
+    this.input = input;
     this.flash = null;
     this.armed = null;
     this.refresh();
@@ -105,8 +106,12 @@ class App {
       }
       this.inApp = app.id;
       let code;
+      const began = Date.now();
       try { code = await Apps.launch(app); } finally { this.inApp = null; if (this.left) { const l = this.left; this.left = null; l(); } }
       if (code === 127) { process.stdout.write(`\n  Couldn't start ${app.name}. Try installing it again (u).\n`); await pause(); }
+      // it stopped with an error, or finished so fast you couldn't have read it: keep it on screen
+      else if (code !== 0 && code !== 130) { process.stdout.write(`\n  ${app.name} stopped with a problem (the message is above). Updating it often fixes it: press u on it in pca.\n`); await pause(this.input); }
+      else if (Date.now() - began < 4000) await pause(this.input);
     });
     if (this.restartLater) return this.restart();
     this.refresh();
@@ -244,12 +249,12 @@ class App {
   }
 }
 
-function pause() {
+function pause(input = process.stdin) {
   return new Promise((resolve) => {
-    process.stdout.write('\n  Press Enter to go back.');
-    const done = () => { process.stdin.removeListener('data', done); process.stdin.pause(); resolve(); };
-    process.stdin.resume();
-    process.stdin.once('data', done);
+    process.stdout.write('\n  Press Enter to go back to pca.');
+    const done = () => { input.removeListener('data', done); if (input.pause) input.pause(); resolve(); };
+    if (input.resume) input.resume();
+    input.once('data', done);
   });
 }
 
