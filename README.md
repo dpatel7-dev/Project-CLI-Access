@@ -28,6 +28,9 @@ One command for every project. Type `pca`, pick one with the arrow keys, press E
 | [magpie](https://github.com/dpatel7-dev/magpie) | remembers everything you copy; ⌃⌥V pastes something from earlier (Mac) | `magpie` |
 | [medic](https://github.com/dpatel7-dev/medic) | a checkup for your Mac: why it's slow, hot or low on battery, with safe fixes | `medic` |
 | [flash](https://github.com/dpatel7-dev/flash) | study cards that come back just before you'd forget them; plans for your test date | `flash` |
+| [hum](https://github.com/dpatel7-dev/hum) | your music in a little panel at the side of the screen; playlists, YouTube links | `hum` |
+| [usual](https://github.com/dpatel7-dev/usual) | order the usual: your details, who it's for, what to say on the phone | `usual` |
+| [locket](https://github.com/dpatel7-dev/locket) | a password manager that's easy to use, with Touch ID and a check-up | `locket` |
 
 ## Install
 
