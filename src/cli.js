@@ -16,6 +16,7 @@ const HELP = `
   pca list                what's installed
   pca install <name|all>  install a project      pca update [name]       get the newest now
   pca remove <name>       uninstall a project    pca uninstall           remove pca itself
+  pca delete-everything   every app, everything they saved, every trace they left, and pca (or X in pca)
   pca auto on|off         update by itself when it starts (on unless you turn it off)
   pca auto daily|nodaily  also update once a day, even when pca isn't opened
   pca look light|dark|auto   light or dark for every app (auto: like your Mac). In pca: press L
@@ -24,7 +25,54 @@ const HELP = `
   Projects: ${Apps.APPS.map((a) => `${a.cmd} (${a.name})`).join(', ')}
 `;
 
-const say = (s = '') => process.stdout.write(s + '\n');
+const say = (...lines) => process.stdout.write((lines.length ? lines : ['']).join('\n') + '\n');
+
+function ask(question) {
+  return new Promise((resolve) => {
+    const rl = require('readline').createInterface({ input: process.stdin, output: process.stdout });
+    rl.once('close', () => resolve(''));
+    rl.question(question, (a) => { rl.close(); resolve(a); });
+  });
+}
+
+/** Every app, everything they saved, every trace they left, and pca itself. Shows it all first. */
+async function deleteEverything(args = []) {
+  const W = require('./wipe');
+  const p = W.survey();
+  const red = (t) => A.paint(t, { bold: true, fg: '#ff5f57' });
+  say('');
+  say('  ' + red('Delete everything'));
+  say("  Every app from here, everything they saved, and every trace they left on this computer. This can't be undone.");
+  if (!W.count(p) && !p.folders.length) { say('', '  There\'s nothing from these apps on this computer.'); }
+  for (const l of W.describe(p)) say(l);
+  const warn = [];
+  if (p.folders.some((f) => f.app === 'locket')) warn.push("locket's folder is your password vault. When it's gone, your saved passwords are gone too: copy out any you need first.");
+  if (p.folders.some((f) => /[\\/]Pigeon$/.test(f.path))) warn.push('The files in your Pigeon folder go too. Move anything you want to keep out of it first.');
+  if (p.folders.some((f) => f.app === 'gossip')) warn.push("gossip's account keys go: to chat again you'd make a new account.");
+  if (warn.length) { say(''); for (const w of warn) say('  ' + red('!') + ' ' + w); }
+  say('', "  Afterwards there are things pca can't reach, so they're yours to do:");
+  for (const m of p.manual) say('    · ' + m);
+  if (args.includes('--list') || args.includes('--show')) return 0;
+  if (!args.includes('--yes')) {
+    if (!process.stdin.isTTY) throw new Error('To delete everything without being asked, add --yes.');
+    say('');
+    const a = await ask('  Type ' + A.paint('delete everything', { bold: true }) + ' to go ahead, or just press Enter to stop: ');
+    if (a.trim().toLowerCase().replace(/\s+/g, ' ') !== 'delete everything') { say('  Nothing was deleted.'); return 0; }
+  }
+  say('');
+  const r = W.wipe(p, { say: (t) => say('  ' + t) });
+  say('', `  Done: ${r.removed} things removed.`);
+  if (r.failed.length) { say('  These couldn\'t be removed (delete them yourself):'); for (const f of r.failed) say('    · ' + f); }
+  if (r.manual.length) { say('', '  Still yours to do:'); for (const m of r.manual) say('    · ' + m); }
+  if (!args.includes('--keep-window')) {
+    const shell = W.parentShell();
+    if (shell) {
+      say('', "  Closing this window's shell now without saving, so these commands don't go back into the history. You can close the window.", '');
+      try { process.kill(shell, 'SIGKILL'); } catch { /* it's gone already */ }
+    }
+  }
+  return 0;
+}
 
 async function main(argv) {
   const [cmd, ...rest] = argv;
@@ -84,6 +132,9 @@ async function main(argv) {
     for (const a of list) { say(`\n  ── ${a.name} ──`); ok = Apps.install(a) && ok; }
     return ok ? 0 : 1;
   }
+  if (cmd === 'delete-everything' || cmd === 'wipe' || (cmd === 'delete' && rest[0] === 'everything')) {
+    return deleteEverything(cmd === 'delete' ? rest.slice(1) : rest);
+  }
   if (cmd === 'remove') {
     const a = Apps.byId(rest[0] || '');
     if (!a) throw new Error('Which one? pca remove <name>');
@@ -116,4 +167,4 @@ async function main(argv) {
   return Apps.launch(app, rest);
 }
 
-module.exports = { main, HELP };
+module.exports = { main, HELP, deleteEverything };

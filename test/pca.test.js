@@ -148,3 +148,69 @@ test('light or dark for every app: one setting, the right theme, and pages that 
   assert.match(Look.inject('<head>', 'dark', '', '/look.js'), /<script src="\/look.js"><\/script>/);
   new Function(Look.body('dark', '/x')); // valid JavaScript
 });
+
+test('delete everything: every trace goes, and nothing that isn\'t ours', () => {
+  const W = require('../src/wipe');
+  const H = fs.mkdtempSync(path.join(os.tmpdir(), 'pca-wipe-'));
+  const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'pca-wipe-tmp-'));
+  const put = (rel, text = 'x') => { const f = path.join(H, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); return f; };
+  // two installed apps (one with data), shared bits, pca itself
+  put('.hum/app/package.json', '{"version":"1.2.0"}'); put('.hum/library.json', '{}'); put('.hum/launcher', path.join(H, '.local/bin/hum'));
+  put('.locket/vault.json', 'secret'); put('.djp7/look', 'dark'); put('.pca/app/package.json', '{"version":"1.11.0"}');
+  put('locket for Chrome/manifest.json'); put('Pigeon/homework.pdf', 'pdf');
+  put('.local/bin/hum', '#!/bin/sh\n# hum launcher\nexec "$HOME/.hum/node/bin/node" "$HOME/.hum/app/bin/hum.js" "$@"\n');
+  put('.local/bin/pca', '#!/bin/sh\n# pca launcher - written by install.sh\nROOT="$HOME/.pca"\n');
+  put('.local/bin/othertool', '#!/bin/sh\necho mine\n');
+  // macOS bits, ours and someone else's
+  put('Library/LaunchAgents/dev.dpatel7.hum.plist'); put('Library/LaunchAgents/com.other.thing.plist');
+  put('Applications/hum.app/Contents/Info.plist', '<key>CFBundleIdentifier</key>\n<string>dev.dpatel7.hum.app</string>');
+  put('Applications/Other.app/Contents/Info.plist', '<key>CFBundleIdentifier</key>\n<string>com.other.app</string>');
+  put('Library/Services/Magpie.workflow/Contents/document.wflow', 'magpie pick'); put('Library/Caches/dev.dpatel7.hum.app/x'); put('Library/Caches/com.other/x');
+  // shell start-up and history
+  put('.zshrc', 'export FOO=1\n\n# Added by the hum installer\nexport PATH="$HOME/.local/bin:$PATH"\nalias ll="ls -l"\n');
+  put('.zsh_history', ': 1700:0;ls\n: 1701:0;hum\n: 1702:0;curl -fsSL https://djp7.pythonanywhere.com/pca/install.sh | sh\n: 1703:0;git status\n: 1704:0;pca update\n: 1705:0;echo one \\\n two\n');
+  put('.bash_history', '#170\nhum add song.mp3\n#171\necho hi\n');
+  put('.zsh_sessions/ABC.history', 'locket\ncd ~\n');
+  fs.mkdirSync(path.join(TMP, 'flash-abc123')); fs.mkdirSync(path.join(TMP, 'other-abc123'));
+
+  const p = W.survey({ home: H, platform: 'darwin', tmp: TMP });
+  assert.deepStrictEqual(p.apps.map((a) => a.app.id), ['hum']);
+  assert.deepStrictEqual(p.apps[0].args, ['uninstall']);
+  assert.ok(!p.binEmptyAfter, 'othertool is still in ~/.local/bin');
+  const shown = W.describe(p).join('\n');
+  for (const want of ['~/.hum', '~/.locket', 'YOUR PASSWORD VAULT', '~/Pigeon', '~/locket for Chrome', 'hum.app', 'Magpie.workflow', '~/.zshrc: 2 lines', 'PATH line for ~/.local/bin stays', '~/.zsh_history: 3 commands', 'Temporary files']) assert.ok(shown.includes(want), want);
+
+  const calls = [];
+  const run = (cmd, args) => { calls.push([cmd, ...args].join(' ')); return { status: 0, stdout: '' }; };
+  const r = W.wipe(p, { run });
+  assert.deepStrictEqual(r.failed, []);
+  assert.ok(calls.some((c) => /^\/?.*hum uninstall$/.test(c)), 'hum\'s own uninstall ran first');
+  assert.ok(calls.some((c) => c.startsWith('launchctl bootout') && c.includes('dev.dpatel7.hum.plist')));
+  assert.ok(calls.some((c) => c === 'tccutil reset All dev.dpatel7.hum.app'));
+  const gone = ['.hum', '.locket', '.djp7', '.pca', 'locket for Chrome', 'Pigeon', '.local/bin/hum', '.local/bin/pca', 'Library/LaunchAgents/dev.dpatel7.hum.plist',
+    'Applications/hum.app', 'Library/Services/Magpie.workflow', 'Library/Caches/dev.dpatel7.hum.app'];
+  for (const g of gone) assert.ok(!fs.existsSync(path.join(H, g)), `${g} is gone`);
+  const kept = ['.local/bin/othertool', 'Library/LaunchAgents/com.other.thing.plist', 'Applications/Other.app', 'Library/Caches/com.other'];
+  for (const k of kept) assert.ok(fs.existsSync(path.join(H, k)), `${k} is still there`);
+  assert.ok(!fs.existsSync(path.join(TMP, 'flash-abc123')) && fs.existsSync(path.join(TMP, 'other-abc123')));
+  // the start-up file keeps everything else, and the PATH line other tools need
+  assert.strictEqual(fs.readFileSync(path.join(H, '.zshrc'), 'utf8'), 'export FOO=1\nexport PATH="$HOME/.local/bin:$PATH"\nalias ll="ls -l"\n');
+  // the history keeps everything else
+  assert.strictEqual(fs.readFileSync(path.join(H, '.zsh_history'), 'utf8'), ': 1700:0;ls\n: 1703:0;git status\n: 1705:0;echo one \\\n two\n');
+  assert.strictEqual(fs.readFileSync(path.join(H, '.bash_history'), 'utf8'), '#171\necho hi\n');
+  assert.strictEqual(fs.readFileSync(path.join(H, '.zsh_sessions/ABC.history'), 'utf8'), 'cd ~\n');
+
+  // with nothing else in ~/.local/bin, the PATH line and the folder go too
+  fs.rmSync(path.join(H, '.local/bin/othertool'));
+  put('.local/bin/hum', '#!/bin/sh\n# hum launcher\n');
+  put('.zshrc', 'export FOO=1\n\n# Added by the hum installer\nexport PATH="$HOME/.local/bin:$PATH"\n');
+  const p2 = W.survey({ home: H, platform: 'linux', tmp: TMP });
+  assert.ok(p2.binEmptyAfter);
+  W.wipe(p2, { run });
+  assert.strictEqual(fs.readFileSync(path.join(H, '.zshrc'), 'utf8'), 'export FOO=1\n');
+  assert.ok(!fs.existsSync(path.join(H, '.local')));
+  // a fresh look finds nothing left
+  const p3 = W.survey({ home: H, platform: 'darwin', tmp: TMP });
+  assert.strictEqual(W.count(p3), 0);
+  assert.ok(W.mentions('tidy ~/Downloads') && W.mentions('/Users/me/.local/bin/pca') && !W.mentions('git push') && !W.mentions('echo hummingbird'));
+});

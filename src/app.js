@@ -167,6 +167,15 @@ class App {
     this.say(`Uninstalled ${app.name}.`);
   }
 
+  /** Every app, everything they saved, every trace they left, and pca: shows it all, then asks. */
+  async deleteEverything() {
+    let code = 0;
+    await this.ui.suspend(async () => { code = await require('./cli').deleteEverything([]); });
+    if (!require('./apps').APPS.some((a) => require('./apps').status(a)) && !require('fs').existsSync(require('./apps').home())) process.exit(code);
+    this.refresh();
+    this.ui.schedule();
+  }
+
   /** What changed in the newest version of the chosen app (its changelog, from GitHub). */
   async whatsNew() {
     const app = Apps.APPS[this.sel];
@@ -203,6 +212,7 @@ class App {
     else if (s === 'u') this.update(false);
     else if (s === 'U') this.update(true);
     else if (s === 'x') this.remove();
+    else if (s === 'X') return this.deleteEverything();
     else if (s === 'w' || s === 'n') this.whatsNew();
     else if (s === 'l' || s === 'L') this.cycleLook();
     else if (s === 'q' || k.name === 'escape') return this.quit();
@@ -249,7 +259,7 @@ class App {
     const st = this.state[this.sel];
     const what = st ? `enter opens ${app.cmd}` : `enter installs and opens ${app.cmd}`;
     const lk = { auto: 'follows Mac', light: 'light', dark: 'dark' }[Look.read()];
-    const hint = W - left >= 116 ? `← → choose · ${what} · w what's new · u update · U update all · l look: ${lk} · x remove · q quit` : `← → · enter open · w new · u update · l look: ${lk} · x remove · q quit`;
+    const hint = W - left >= 134 ? `← → choose · ${what} · w what's new · u update · U update all · l look: ${lk} · x remove · X delete everything · q quit` : W - left >= 116 ? `← → choose · ${what} · w what's new · u update · U update all · l look: ${lk} · x remove · q quit` : `← → · enter open · w new · u update · l look: ${lk} · x remove · q quit`;
     const busyApp = this.busy && (Apps.APPS.find((a) => a.id === this.busy.id) || { color: '#d9d4e8' });
     const footer = this.flash ? A.paint(this.flash.text, { fg: tone(app.color) }) : this.busy ? A.paint('↻ ' + this.busy.text, { fg: tone(busyApp.color) }) : dim(hint);
     lines.push(' '.repeat(left) + A.clip(footer, Math.max(10, W - left - 1)));

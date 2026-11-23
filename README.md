@@ -76,7 +76,30 @@ pca install all          # install every project
 pca update               # update everything that's installed
 pca remove gossip        # uninstall one project
 pca uninstall            # remove pca itself (your projects stay)
+pca delete-everything    # every app, everything they saved, every trace they left, and pca (or press X in pca)
 ```
+
+## Delete everything
+
+`pca delete-everything` (or **X** in pca) removes every app from here, everything they saved, and every
+trace they left on the computer, then pca itself. It shows you the whole list first, with sizes, and only
+goes ahead when you type `delete everything`. (`pca delete-everything --list` just shows the list.)
+
+1. Each installed app's own uninstall runs first, so it can undo what only it knows how to: shoo's
+   YouTube-only certificate and its whole-Mac setting (macOS may ask for an administrator's password),
+   the menu-bar helpers, background services and Mac app wrappers.
+2. Then pca sweeps every place any of them writes to: their folders (`~/.hum`, `~/.locket`, … with
+   everything saved in them, including locket's password vault), `~/.djp7`, `~/locket for Chrome`,
+   `~/Pigeon`, the commands in `~/.local/bin`, background services (`~/Library/LaunchAgents/dev.dpatel7.*`),
+   Mac app wrappers in `~/Applications`, magpie's Quick Action, macOS's settings and caches for them, the
+   lines the installers added to your shell's start-up files, the commands in your Terminal history that
+   mention them, their temporary files, and on Windows their PATH entries and pca's daily update task.
+3. Last, pca deletes itself and closes the Terminal window's shell without saving, so those commands don't
+   go back into the history.
+
+Nothing else is touched: other things in `~/.local/bin` stay (and so does its PATH line while they need
+it), and so does the rest of your history. Two things pca can't reach: the locket extension in Chrome
+(remove it at `chrome://extensions`) and Chrome's own history of the websites.
 
 ## Updates happen by themselves
 
