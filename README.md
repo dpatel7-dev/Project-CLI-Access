@@ -31,6 +31,7 @@ One command for every project. Type `pca`, pick one with the arrow keys, press E
 | [hum](https://github.com/dpatel7-dev/hum) | your music in a little panel at the side of the screen; playlists, YouTube links | `hum` |
 | [usual](https://github.com/dpatel7-dev/usual) | order the usual: your details, who it's for, what to say on the phone | `usual` |
 | [locket](https://github.com/dpatel7-dev/locket) | a password manager that's easy to use, with Touch ID and a check-up | `locket` |
+| [dicelink](https://github.com/dpatel7-dev/dicelink) | your Dice PC at home, from anywhere: wakes it up, and a sharp picture with your keys and mouse | `dicelink` |
 
 ## Install
 

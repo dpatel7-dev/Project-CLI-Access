@@ -438,6 +438,34 @@ const APPS = [
     ink: { k: '#6b5446', y: '#ffd23f', a: '#ffae1a', o: '#ff8a1f', b: '#c4541a', r: '#f2541b', H: '#e8b89a', E: '#d48f72', e: '#1a1310', n: '#1a1310', t: '#c9885a', T: '#e0a07c' },
     mascot: 'Bastion',
   },
+  {
+    id: 'dicelink', name: 'dicelink', cmd: 'dicelink', folder: '.dicelink', color: '#8fb6ff', path: '/dicelink',
+    about: "your Dice PC, from anywhere", more: "wakes it up \u00b7 sharp picture \u00b7 Mac and Windows",
+    repo: 'dpatel7-dev/dicelink',
+    grid: [
+      '..........................',
+      '............oo............',
+      '............oo...b........',
+      '.............s....b.......',
+      '.......WWWWWWWWWWW..b.....',
+      '......WWWWWWWWWWWWW..b....',
+      '......WWEEWWWWWEEWW..b....',
+      '......WWEEWWWWWEEWW.b.....',
+      '......WPWWWWmWWWWPW.......',
+      '......WWWWWmmmWWWWW.......',
+      '......WWWWWWWWWWWWW.......',
+      '......WWDWWWWWWWDWW.......',
+      '......SWWWWWDWWWWWS.......',
+      '.......SSSSSSSSSSS........',
+      '........FF.....FF.........',
+      '..........................',
+      '..........................',
+    ],
+    // the small picture, made of whole cells (macOS Terminal)
+    mini: ['.....o......', '.....s..b...', '..WWWWWW..b.', '..WEWWEW..b.', '..WWmmWW.b..', '..WDWWDW....', '..SSSSSS....', '...F..F.....', '............'],
+    ink: { W: '#f4f6fb', S: '#c3cbdd', E: '#1d2433', P: '#ff8fa0', m: '#d4566a', D: '#5a8dee', o: '#ffb347', s: '#8a94a8', b: '#7cc4ff', F: '#5a6478' },
+    mascot: 'Ping',
+  },
 ];
 
 const byId = (id) => APPS.find((a) => a.id === id || a.cmd === id || a.name === id || (id === 'tree' && a.id === 'tot') || (id === 'tree-of-thought' && a.id === 'tot'));
