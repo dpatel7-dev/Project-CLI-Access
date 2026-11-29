@@ -244,7 +244,7 @@ const APPS = [
   },
   {
     id: 'shoo', name: 'shoo', cmd: 'shoo', folder: '.shoo', color: '#d9a877', path: '/shoo',
-    about: 'block ads on your Mac', more: 'YouTube too · Mac only',
+    about: 'block ads in your browser', more: 'YouTube too · Mac and Windows',
     repo: 'dpatel7-dev/shoo',
     grid: [
       '..........................',
@@ -272,7 +272,7 @@ const APPS = [
   },
   {
     id: 'magpie', name: 'magpie', cmd: 'magpie', folder: '.magpie', color: '#6a9be6', path: '/magpie',
-    about: 'remembers what you copy', more: '⌃⌥V for the picker · Mac only',
+    about: 'remembers what you copy', more: 'find it · pin it · copy it again',
     repo: 'dpatel7-dev/magpie',
     grid: [
       '..........................',
@@ -356,7 +356,7 @@ const APPS = [
   },
   {
     id: 'hum', name: 'hum', cmd: 'hum', folder: '.hum', color: '#f5c431', path: '/hum',
-    about: "your music in a side panel", more: "playlists \u00b7 YouTube links \u00b7 Mac",
+    about: "your music in a side panel", more: "playlists \u00b7 YouTube \u00b7 dancing flowers",
     repo: 'dpatel7-dev/hum',
     grid: [
       '..........................',
@@ -440,7 +440,7 @@ const APPS = [
   },
   {
     id: 'dicelink', name: 'dicelink', cmd: 'dicelink', folder: '.dicelink', color: '#8fb6ff', path: '/dicelink',
-    about: "your Dice PC, from anywhere", more: "wakes it up \u00b7 sharp picture \u00b7 Mac and Windows",
+    about: "your Dice PC, from anywhere", more: "wakes it up \u00b7 sharp picture \u00b7 sound",
     repo: 'dpatel7-dev/dicelink',
     grid: [
       '..........................',
