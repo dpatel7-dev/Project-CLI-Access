@@ -34,7 +34,8 @@ const ANSWER = { magpie: 'n\n', medic: 'n\n' }; // "keep what you saved?" no
 const SAVED = {
   gossip: 'your account keys, contacts and messages', tot: 'your chats and AI keys', pigeon: 'its settings and keys', tidy: 'its undo history', den: 'its settings and saved versions',
   scout: 'your questions and settings', roomy: 'its settings', hey: 'its settings', morph: 'its Python tools', shoo: 'its settings and YouTube-only certificate', magpie: 'everything you copied',
-  medic: 'its diary of your Mac', flash: 'all your study cards', hum: 'your playlists, and music you dropped on it', usual: 'your details and usual orders', locket: 'YOUR PASSWORD VAULT', pca: 'pca itself',
+  medic: 'its diary of your Mac', flash: 'all your study cards', hum: 'your playlists, and music you dropped on it', usual: 'your details and usual orders', locket: 'YOUR PASSWORD VAULT',
+  dicelink: 'its pairing with your Dice PC', tinted: 'your Windows apps, their bottles and all they saved, and Wine', pca: 'pca itself',
 };
 const EXTRA = [
   ['.djp7', 'the light or dark setting every app shares'],
@@ -42,6 +43,7 @@ const EXTRA = [
   ['.gossip-turn', "gossip's call relay, if you ran one"],
   ['locket for Chrome', 'locket in Chrome'],
   ['Pigeon', "pigeon's synced folder, with the files in it"],
+  [path.join('Applications', 'Tinted Apps'), "tinted's Windows apps in Launchpad"],
 ];
 const SITE = /djp7\.pythonanywhere\.com|dpatel7-dev|Project-CLI-Access|locket for Chrome/i;
 const MAC_LIBRARY = ['Preferences', 'Caches', 'WebKit', 'HTTPStorages', 'Saved Application State', 'Application Support', 'Logs', 'Cookies'];

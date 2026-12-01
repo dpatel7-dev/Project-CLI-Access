@@ -466,6 +466,34 @@ const APPS = [
     ink: { W: '#f4f6fb', S: '#c3cbdd', E: '#1d2433', P: '#ff8fa0', m: '#d4566a', D: '#5a8dee', o: '#ffb347', s: '#8a94a8', b: '#7cc4ff', F: '#5a6478' },
     mascot: 'Ping',
   },
+  {
+    id: 'tinted', name: 'tinted', cmd: 'tinted', folder: '.tinted', color: '#ec6f97', path: '/tinted',
+    about: "Windows apps on your Mac", more: "a bottle each \u00b7 Launchpad \u00b7 no password",
+    repo: 'dpatel7-dev/tinted',
+    grid: [
+      '..........................',
+      '..........................',
+      '.................RR.......',
+      '..........rrrrr.RRRR......',
+      '........vvVVmmRrRRRRR.....',
+      '.......VVVVmVmRRRRRRRR....',
+      '......VVvVVmmRmrRRRRWWWR..',
+      '.....TVVVVmVmRRRRRRWWKKWR.',
+      '....TTVVvVmmRmRrRRRWKKKWRR',
+      'TTTTTTVVVmVmRRRRRRRRWWWRRR',
+      'T...TTVVVVmmRmRrRRRRRMMMR.',
+      'T.TT..LLLLLLLLLLLLRRRRRR..',
+      'T..T...VV....mm.RR........',
+      '.TT....VV....mm.RR........',
+      'BBBBBBBVVBBBBmmBBRRBBBBBBB',
+      'bbbbbbbbbbbbbbbbbbbbbbbbbb',
+      '..........................',
+    ],
+    // the small picture, made of whole cells (macOS Terminal)
+    mini: ['.......RR...', '.....RRRRR..', '..vVVmRRWWR.', '.VVVmRRRWKKR', 'TTVmRRRRRWRM', 'T.LLLLLLLL..', '.T..V..m.R..', 'BBBBBBBBBBBB', '............'],
+    ink: { R: '#ee7f9c', r: '#c8557a', m: '#c587cf', V: '#9d86f0', v: '#7a62d0', T: '#4fc3b4', L: '#ffd0db', W: '#fff4ee', K: '#2b1d2e', M: '#a8395e', B: '#9a6a44', b: '#6e4a30' },
+    mascot: 'Rosé',
+  },
 ];
 
 const byId = (id) => APPS.find((a) => a.id === id || a.cmd === id || a.name === id || (id === 'tree' && a.id === 'tot') || (id === 'tree-of-thought' && a.id === 'tot'));
