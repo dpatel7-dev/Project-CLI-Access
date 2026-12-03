@@ -33,6 +33,7 @@ One command for every project. Type `pca`, pick one with the arrow keys, press E
 | [locket](https://github.com/dpatel7-dev/locket) | a password manager that's easy to use, with Touch ID and a check-up | `locket` |
 | [dicelink](https://github.com/dpatel7-dev/dicelink) | your Dice PC at home, from anywhere: wakes it up, and a sharp picture with your keys and mouse | `dicelink` |
 | [tinted](https://github.com/dpatel7-dev/tinted) | Windows apps on your Mac, with Wine: a bottle each, their own icons in Launchpad | `tinted` |
+| [Dice Workstation](https://github.com/dpatel7-dev/DiceOS/tree/main/workstation) | The DiceOS desktop as an app on your Mac: no admin password, and the Mac's own rules stand | `dice` |
 
 ## Install
 

@@ -44,7 +44,7 @@ async function latest({ timeout = 2500 } = {}) {
   const keep = (id, v) => { if (typeof v === 'string' && /^\d+\.\d+\.\d+/.test(v) && (!out[id] || newer(v, out[id]))) out[id] = v; };
   await Promise.all([
     getJson(`${Apps.site()}/versions.json`, timeout).then((j) => { if (j && typeof j === 'object') for (const [id, v] of Object.entries(j)) keep(id, v); }).catch(() => {}),
-    ...Apps.APPS.concat(SELF).map((a) => getJson(`https://raw.githubusercontent.com/${a.repo}/main/package.json`, timeout).then((j) => keep(a.id, j && j.version)).catch(() => {})),
+    ...Apps.APPS.concat(SELF).map((a) => getJson(`https://raw.githubusercontent.com/${a.repo}/main/${a.dir ? a.dir + '/' : ''}package.json`, timeout).then((j) => keep(a.id, j && j.version)).catch(() => {})),
   ]);
   return out;
 }

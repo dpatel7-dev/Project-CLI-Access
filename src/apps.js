@@ -494,6 +494,35 @@ const APPS = [
     ink: { R: '#ee7f9c', r: '#c8557a', m: '#c587cf', V: '#9d86f0', v: '#7a62d0', T: '#4fc3b4', L: '#ffd0db', W: '#fff4ee', K: '#2b1d2e', M: '#a8395e', B: '#9a6a44', b: '#6e4a30' },
     mascot: 'Rosé',
   },
+  {
+    id: 'workstation', name: 'dice workstation', cmd: 'dice', folder: '.dice-workstation', color: '#ff707a', path: '/workstation',
+    about: "the DiceOS desktop, on your Mac", more: "no admin password \u00b7 your Mac's rules stand \u00b7 your own files",
+    repo: 'dpatel7-dev/DiceOS', dir: 'workstation', // (its installer and version live in DiceOS's workstation/ folder)
+    grid: [
+      '..........................',
+      '.........KKKKKKKKKKKKK....',
+      '........KTTTTTTTTPTTTSK...',
+      '.......KTTTTTTTTTTTTSSK...',
+      '......KttttttttttttSSSK...',
+      '......KWWWWWWWWWWWWSSSK...',
+      '......KWWWWWWWWWWWWSBSK...',
+      '......KWWWWWWWWWWWWSSSK...',
+      '......KWWEeWWWWEeWWSSSK...',
+      '......KWWEEWWWWEEWWSSSK...',
+      '......KWWWWWWWWWWWWSGSK...',
+      '......KWRWWMWWWMWWRSSSK...',
+      '......KWWWWWMMMWWWWSSK....',
+      '......KWWWWWWWWWWWWSK.....',
+      '......KKKKKKKKKKKKKKK.....',
+      '.......KFFFK...KFFFK......',
+      '......KffffK...KffffK.....',
+    ],
+    // the small picture, made of whole cells (macOS Terminal)
+    mini: ['............', '..KKKKKKKK..', '..KTTTTTPSK.', '..KWWWWWWSK.', '..KWEWWEWSK.', '..KRWMMWRSK.', '..KKKKKKKK..', '...KFK.KFK..', '............'],
+    ink: { K: '#2a2833', T: '#ffffff', t: '#e6e1d6', W: '#f7f4ec', S: '#cdc5b4', E: '#1a1e2a', e: '#ffffff', P: '#ff707a', B: '#7cc4ff', G: '#8fd16a',
+      R: '#ffb3b8', M: '#1a1e2a', F: '#ffb048', f: '#e48a34' },
+    mascot: 'Cubby',
+  },
 ];
 
 const byId = (id) => APPS.find((a) => a.id === id || a.cmd === id || a.name === id || (id === 'tree' && a.id === 'tot') || (id === 'tree-of-thought' && a.id === 'tot'));
@@ -518,7 +547,7 @@ function installUrl(app, kind) {
 
 /** The same installer, straight from GitHub (for when the website is down, blocked, or not updated yet). */
 function githubUrl(app, kind) {
-  return `https://raw.githubusercontent.com/${app.repo}/main/install.${kind}`;
+  return `https://raw.githubusercontent.com/${app.repo}/main/${app.dir ? app.dir + '/' : ''}install.${kind}`;
 }
 
 /**

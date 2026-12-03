@@ -30,8 +30,12 @@ test('knows what is installed and where installs come from', () => {
   const home = fakeHome();
   delete require.cache[require.resolve('../src/apps')];
   const Apps = require('../src/apps');
-  assert.strictEqual(Apps.APPS.length, 18);
-  assert.deepStrictEqual(Apps.APPS.slice(5).map((a) => a.cmd), ['scout', 'roomy', 'hey', 'morph', 'shoo', 'magpie', 'medic', 'flash', 'hum', 'usual', 'locket', 'dicelink', 'tinted']);
+  assert.strictEqual(Apps.APPS.length, 19);
+  assert.deepStrictEqual(Apps.APPS.slice(5).map((a) => a.cmd), ['scout', 'roomy', 'hey', 'morph', 'shoo', 'magpie', 'medic', 'flash', 'hum', 'usual', 'locket', 'dicelink', 'tinted', 'dice']);
+  // (Dice Workstation's installer lives in DiceOS's workstation/ folder)
+  assert.strictEqual(Apps.githubUrl(Apps.byId('dice'), 'sh'), 'https://raw.githubusercontent.com/dpatel7-dev/DiceOS/main/workstation/install.sh');
+  assert.strictEqual(Apps.installUrl(Apps.byId('dice'), 'sh'), 'https://djp7.pythonanywhere.com/workstation/install.sh');
+  for (const a of Apps.APPS) assert.ok(a.mini.every((r) => r.length === a.mini[0].length && [...r].every((ch) => ch === '.' || a.ink[ch])), `${a.id}'s small picture is even, with ink for each colour`);
   assert.strictEqual(Apps.githubUrl(Apps.byId('den'), 'sh'), 'https://raw.githubusercontent.com/dpatel7-dev/Den/main/install.sh');
   for (const a of Apps.APPS) assert.ok(a.grid.length === 17 && a.grid.every((r) => r.length === 26), `${a.id}'s picture is 26 x 17`);
   assert.strictEqual(Apps.status(Apps.byId('tot')), null);
