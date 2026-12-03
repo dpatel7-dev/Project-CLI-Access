@@ -496,7 +496,7 @@ const APPS = [
   },
   {
     id: 'workstation', name: 'dice workstation', cmd: 'dice', folder: '.dice-workstation', color: '#ff707a', path: '/workstation',
-    about: "the DiceOS desktop, on your Mac", more: "no admin password \u00b7 your Mac's rules stand \u00b7 your own files",
+    about: "your Dice, on any Mac", more: "a gateway to your Dice PC and Dice Cloud \u00b7 leaves nothing behind \u00b7 no admin",
     repo: 'dpatel7-dev/DiceOS', dir: 'workstation', // (its installer and version live in DiceOS's workstation/ folder)
     grid: [
       '..........................',
