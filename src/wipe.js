@@ -35,7 +35,7 @@ const SAVED = {
   gossip: 'your account keys, contacts and messages', tot: 'your chats and AI keys', pigeon: 'its settings and keys', tidy: 'its undo history', den: 'its settings and saved versions',
   scout: 'your questions and settings', roomy: 'its settings', hey: 'its settings', morph: 'its Python tools', shoo: 'its settings and YouTube-only certificate', magpie: 'everything you copied',
   medic: 'its diary of your Mac', flash: 'all your study cards', hum: 'your playlists, and music you dropped on it', usual: 'your details and usual orders', locket: 'YOUR PASSWORD VAULT',
-  dicelink: 'its pairing with your Dice PC', tinted: 'your Windows apps, their bottles and all they saved, and Wine', workstation: "Dice Workstation's settings (your own files are never in it)", pca: 'pca itself',
+  dicelink: 'its pairing with your Dice PC', tinted: 'your Windows apps, their bottles and all they saved, and Wine', workstation: "Dice Workstation's settings (your own files are never in it)", helios: 'its settings and everything it saved', pca: 'pca itself',
 };
 const EXTRA = [
   ['.djp7', 'the light or dark setting every app shares'],
@@ -50,6 +50,12 @@ const MAC_LIBRARY = ['Preferences', 'Caches', 'WebKit', 'HTTPStorages', 'Saved A
 const START_FILES = ['.zshrc', '.zprofile', '.zshenv', '.zlogin', '.bash_profile', '.bashrc', '.bash_login', '.profile', path.join('.config', 'fish', 'config.fish')];
 const INSTALLER_NAMES = new Set([...EVERY.map((a) => a.name.toLowerCase()), ...CMDS, 'tree of thought', 'project cli access']);
 const TEMP = new RegExp(`^(${CMDS.join('|')})-[A-Za-z0-9]{6}$`);
+
+// what pca can't reach in Chrome (shown before and after, but not by --0trace, which prints nothing it doesn't have to)
+const CHROME = [
+  'In Chrome, if you added locket in Chrome: open chrome://extensions and click Remove on locket.',
+  "To clear the websites from Chrome's history too: open chrome://history and search for djp7 and for 127.0.0.1, then delete them.",
+];
 
 const exists = (p) => { try { fs.lstatSync(p); return true; } catch { return false; } };
 const read = (p, enc = 'utf8') => { try { return fs.readFileSync(p, enc); } catch { return null; } };
@@ -216,8 +222,7 @@ function survey({ home = os.homedir(), platform = process.platform, tmp = os.tmp
     const pip = platform === 'darwin' ? path.join(home, 'Library', 'Caches', 'pip') : platform === 'win32' ? path.join(process.env.LOCALAPPDATA || path.join(home, 'AppData', 'Local'), 'pip', 'Cache') : path.join(home, '.cache', 'pip');
     if (exists(pip)) p.folders.push({ path: pip, label: "pip's download cache (morph's Python packages went through it; it's only a cache)", ...measure(pip) });
   }
-  p.manual.push('In Chrome, if you added locket in Chrome: open chrome://extensions and click Remove on locket.');
-  p.manual.push("To clear the websites from Chrome's history too: open chrome://history and search for djp7 and for 127.0.0.1, then delete them.");
+  p.manual.push(...CHROME);
   return p;
 }
 
@@ -293,8 +298,8 @@ function stopAll(p, run) {
   return them.length;
 }
 
-/** Do it. say(line) reports as it goes; returns { removed, failed, manual }. */
-function wipe(p, { run = defaultRun, say = () => {}, appsFirst = true } = {}) {
+/** Do it. say(line) reports as it goes (quiet: the apps' own uninstalls say nothing either); returns { removed, failed, manual }. */
+function wipe(p, { run = defaultRun, say = () => {}, appsFirst = true, quiet = false } = {}) {
   const failed = [];
   let removed = 0;
   const rm = (f) => {
@@ -307,7 +312,7 @@ function wipe(p, { run = defaultRun, say = () => {}, appsFirst = true } = {}) {
       say(`Removing ${a.app.name}…`);
       const win = p.platform === 'win32';
       const r = run(a.launcher, a.args, {
-        stdio: [a.input ? 'pipe' : 'inherit', 'inherit', 'inherit'], input: a.input || undefined, timeout: a.app.id === 'shoo' ? 300000 : 120000,
+        stdio: [a.input ? 'pipe' : quiet ? 'ignore' : 'inherit', quiet ? 'ignore' : 'inherit', quiet ? 'ignore' : 'inherit'], input: a.input || undefined, timeout: a.app.id === 'shoo' ? 300000 : 120000,
         shell: win && /\.cmd$/i.test(a.launcher), env: { ...process.env, PCA_OPENED: '1' },
       });
       if (r.status !== 0) say(`  (${a.app.name}'s own uninstall didn't finish; pca removes what it left)`);
@@ -354,13 +359,16 @@ function wipe(p, { run = defaultRun, say = () => {}, appsFirst = true } = {}) {
       removed += drop.size;
     } catch (e) { failed.push(`${s.file} (${e.code || e.message})`); }
   }
-  // the Terminal history
-  for (const h of p.history) {
+  // the Terminal history: every history file as it is now, so the command that started this goes too
+  const histories = new Map(p.history.map((h) => [h.file, h]));
+  for (const h of historyFiles(p.home, p.platform)) if (!histories.has(h.file)) histories.set(h.file, h);
+  for (const h of histories.values()) {
     try {
       const { text, dropped } = scrub(fs.readFileSync(h.file, 'latin1'), h.kind);
+      if (!dropped) continue;
       fs.writeFileSync(h.file, text, 'latin1');
       removed += dropped;
-    } catch (e) { failed.push(`${h.file} (${e.code || e.message})`); }
+    } catch (e) { if (e.code !== 'ENOENT') failed.push(`${h.file} (${e.code || e.message})`); }
   }
   // 3. pca itself
   for (const l of p.launchers) if (/^pca(\.cmd)?$/.test(path.basename(l.path))) rm(l.path);
@@ -387,4 +395,4 @@ function parentShell(run = defaultRun) {
   return /(^|\/|-)(zsh|bash|sh|fish|dash|ksh)$/.test((r.stdout || '').trim()) ? process.ppid : null;
 }
 
-module.exports = { survey, describe, wipe, count, scrub, mentions, parentShell, size, CMDS };
+module.exports = { survey, describe, wipe, count, scrub, mentions, parentShell, size, CMDS, CHROME };

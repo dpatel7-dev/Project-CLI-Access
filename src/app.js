@@ -47,8 +47,9 @@ const LOOK_SAY = {
 };
 
 class App {
-  constructor({ input = process.stdin, output = process.stdout } = {}) {
+  constructor({ input = process.stdin, output = process.stdout, exit = (code) => process.exit(code) } = {}) {
     this.sel = 0;
+    this.exit = exit;
     this.input = input;
     this.flash = null;
     this.armed = null;
@@ -66,11 +67,21 @@ class App {
     return new Promise((resolve) => {
       this.done = resolve;
       this.ui.start();
-      this.ticker = setInterval(() => { if (this.flash && this.flash.until < Date.now()) { this.flash = null; this.ui.schedule(); } }, 300);
-      // following the Mac: notice when it switches between light and dark
-      this.lookTicker = setInterval(() => { if (Look.read() === 'auto' && PAPERS[Look.resolved()] !== P) this.paint(); }, 15000);
+      this.tick();
       this.autoUpdate();
     });
+  }
+
+  tick() {
+    this.ticker = setInterval(() => { if (this.flash && this.flash.until < Date.now()) { this.flash = null; this.ui.schedule(); } }, 300);
+    // following the Mac: notice when it switches between light and dark
+    this.lookTicker = setInterval(() => { if (Look.read() === 'auto' && PAPERS[Look.resolved()] !== P) this.paint(); }, 15000);
+  }
+
+  /** Wait until the updates running in the background have finished. */
+  afterUpdates() {
+    if (!this.updating) return Promise.resolve();
+    return new Promise((r) => { const before = this.waiting; this.waiting = () => { if (before) before(); r(); }; });
   }
 
   /** Bring everything that's behind up to date, quietly, while you look around. */
@@ -123,7 +134,7 @@ class App {
   /** Open the chosen project (installing it first if it isn't here yet). */
   async open() {
     const app = Apps.APPS[this.sel];
-    if (this.updating && this.busy) { this.say(`One moment: finishing updates first (${this.busy.text.split(':')[0]}).`, 3000); await new Promise((r) => { this.waiting = r; }); }
+    if (this.updating && this.busy) { this.say(`One moment: finishing updates first (${this.busy.text.split(':')[0]}).`, 3000); await this.afterUpdates(); }
     await this.ui.suspend(async () => {
       if (!Apps.status(app)) {
         process.stdout.write(`\n  ${app.name} isn't installed yet - installing it now.\n`);
@@ -168,11 +179,22 @@ class App {
   }
 
   /** Every app, everything they saved, every trace they left, and pca: shows it all, then asks. */
-  async deleteEverything() {
-    let code = 0;
-    await this.ui.suspend(async () => { code = await require('./cli').deleteEverything([]); });
-    if (!require('./apps').APPS.some((a) => require('./apps').status(a)) && !require('fs').existsSync(require('./apps').home())) process.exit(code);
+  async deleteEverything(args = []) {
+    if (this.deleting) return;
+    this.deleting = true;
+    // an update finishing halfway through would put an app straight back
+    if (this.updating) { this.say('One moment: finishing updates first, then delete everything.', 6000); await this.afterUpdates(); }
+    clearInterval(this.ticker); clearInterval(this.lookTicker);
+    this.ui.stop();
+    let r;
+    try { r = await require('./cli').runDeleteEverything(args, { input: this.input, output: this.ui.output }); } catch (e) { r = { code: 1, deleted: false, note: e.message }; }
+    this.deleting = false;
+    // it's all gone, pca too: leave what it did on the screen, don't go back to the picker
+    if (r.deleted) return this.exit(r.code);
+    this.ui.start();
+    this.tick();
     this.refresh();
+    if (r.note) this.say(r.note, 7000);
     this.ui.schedule();
   }
 

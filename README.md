@@ -81,13 +81,22 @@ pca update               # update everything that's installed
 pca remove gossip        # uninstall one project
 pca uninstall            # remove pca itself (your projects stay)
 pca delete-everything    # every app, everything they saved, every trace they left, and pca (or press X in pca)
+pca uninstall --perm     # the same as delete-everything
+pca uninstall --perm --0trace   # all of it at once, with no trace: no questions, nothing printed
 ```
 
 ## Delete everything
 
 `pca delete-everything` (or **X** in pca) removes every app from here, everything they saved, and every
 trace they left on the computer, then pca itself. It shows you the whole list first, with sizes, and only
-goes ahead when you type `delete everything`. (`pca delete-everything --list` just shows the list.)
+goes ahead when you type `delete everything` and press Enter. (`pca delete-everything --list` just shows the list.)
+`pca uninstall --perm` does the same.
+
+`pca uninstall --perm --0trace` does all of it at once, with no trace: it doesn't show the list or ask,
+prints nothing, clears the Terminal window (and what you can scroll back to), and closes the window's shell
+without saving its history. It only says something if there's a thing it couldn't remove. It can't be
+undone and nothing asks first, so if you use locket, copy out any passwords you need before you run it.
+Both flags are needed: `--0trace` on its own does nothing.
 
 1. Each installed app's own uninstall runs first, so it can undo what only it knows how to: shoo's
    YouTube-only certificate and its whole-Mac setting (macOS may ask for an administrator's password),

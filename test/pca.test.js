@@ -218,3 +218,96 @@ test('delete everything: every trace goes, and nothing that isn\'t ours', () => 
   assert.strictEqual(W.count(p3), 0);
   assert.ok(W.mentions('tidy ~/Downloads') && W.mentions('/Users/me/.local/bin/pca') && !W.mentions('git push') && !W.mentions('echo hummingbird'));
 });
+
+test('delete everything goes ahead when you type the words (the answer used to get lost)', async () => {
+  const { ask, typed } = require('../src/cli');
+  const input = new PassThrough();
+  const output = new PassThrough();
+  const answer = ask('go? ', { input, output });
+  input.write('delete everything\n');
+  assert.strictEqual(await answer, 'delete everything');
+  for (const yes of ['delete everything', ' Delete  Everything ', '"delete everything"', 'DELETE EVERYTHING.']) assert.ok(typed(yes, 'delete everything'), yes);
+  for (const no of ['', 'delete', 'delete everythin', 'yes']) assert.ok(!typed(no, 'delete everything'), no);
+});
+
+/** A home with two apps, their data, pca, a start-up line and history that mentions them. */
+function homeToWipe() {
+  const home = fakeHome();
+  const tmp = path.join(home, 'tmp');
+  fs.mkdirSync(tmp);
+  const log = path.join(tmp, 'uninstalls.txt');
+  plant(home, '.hum', 'hum', '1.2.0', `echo "hum $*" >> "${log}"`);
+  plant(home, '.locket', 'locket', '1.0.0', `echo "locket $*" >> "${log}"`);
+  fs.writeFileSync(path.join(home, '.locket', 'vault.json'), 'secret');
+  fs.mkdirSync(path.join(home, '.pca', 'app'), { recursive: true });
+  fs.writeFileSync(path.join(home, '.pca', 'app', 'package.json'), '{"version":"1.17.0"}');
+  fs.writeFileSync(path.join(home, '.zshrc'), 'export FOO=1\n\n# Added by the hum installer\nexport PATH="$HOME/.local/bin:$PATH"\n');
+  fs.writeFileSync(path.join(home, '.zsh_history'), ': 1:0;ls\n: 2:0;hum\n: 3:0;git status\n');
+  return { home, tmp, log };
+}
+
+test('X in the picker: stops when you just press Enter, deletes everything when you type the words', async () => {
+  const { home, tmp, log } = homeToWipe();
+  const TMPDIR = process.env.TMPDIR;
+  process.env.TMPDIR = tmp; // so only this test's temporary files are looked at
+  try {
+    for (const m of ['../src/apps', '../src/app', '../src/cli', '../src/wipe']) delete require.cache[require.resolve(m)];
+    const { App } = require('../src/app');
+    const input = new PassThrough();
+    input.isTTY = true; input.setRawMode = () => input;
+    const output = new PassThrough();
+    output.isTTY = true; output.columns = 140; output.rows = 32;
+    let screen = '';
+    output.on('data', (d) => { screen += d.toString(); });
+    let exited = null;
+    const app = new App({ input, output, exit: (code) => { exited = code; app.quit(); } });
+    const done = app.run();
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const until = async (ok) => { for (let i = 0; i < 60 && !ok(); i++) await wait(50); };
+    await wait(150);
+    // X, then just Enter: nothing goes, and pca says so
+    input.write('X');
+    await until(() => screen.includes('Type'));
+    assert.match(screen, /Delete everything/);
+    assert.match(screen, /YOUR PASSWORD VAULT/);
+    input.write('\r');
+    await until(() => app.flash);
+    assert.match(app.flash.text, /Nothing was deleted/);
+    assert.ok(fs.existsSync(path.join(home, '.locket', 'vault.json')), 'nothing was deleted');
+    assert.strictEqual(exited, null);
+    // now the words (from the picker, keeping this window's shell)
+    screen = '';
+    const deleting = app.deleteEverything(['--keep-window']);
+    await until(() => screen.includes('Type'));
+    input.write('delete everything\r');
+    await deleting;
+    await done;
+    assert.strictEqual(exited, 0);
+    assert.match(screen, /Done: \d+ things removed/);
+    assert.deepStrictEqual(fs.readFileSync(log, 'utf8').trim().split('\n').sort(), ['hum uninstall', 'locket uninstall'], "each app's own uninstall ran");
+    for (const g of ['.hum', '.locket', '.pca']) assert.ok(!fs.existsSync(path.join(home, g)), `${g} is gone`);
+    assert.strictEqual(fs.readFileSync(path.join(home, '.zsh_history'), 'utf8'), ': 1:0;ls\n: 3:0;git status\n');
+  } finally {
+    if (TMPDIR === undefined) delete process.env.TMPDIR; else process.env.TMPDIR = TMPDIR;
+  }
+});
+
+test('pca uninstall --perm --0trace: everything, permanently, with no questions and nothing printed', () => {
+  const { home, tmp, log } = homeToWipe();
+  const env = { ...process.env, HOME: home, PCA_HOME: path.join(home, '.pca'), TMPDIR: tmp, NO_COLOR: '1' };
+  delete env.HISTFILE;
+  const fails = (args) => { try { execFileSync('node', [BIN, ...args], { env, stdio: 'pipe' }); return ''; } catch (e) { return String(e.stderr); } };
+  // the careful versions don't go ahead on their own
+  assert.match(fails(['uninstall', '--0trace']), /goes with --perm/);
+  assert.match(fails(['uninstall', '--perm']), /without being asked/);
+  assert.match(fails(['uninstall', '--prem']), /doesn't know --prem/);
+  assert.ok(fs.existsSync(path.join(home, '.pca')) && fs.existsSync(path.join(home, '.locket', 'vault.json')), 'nothing went yet');
+  // the command itself is in the history now, the way zsh saves it as you go
+  fs.appendFileSync(path.join(home, '.zsh_history'), ': 4:0;pca uninstall --perm --0trace\n');
+  const out = execFileSync('node', [BIN, 'uninstall', '--perm', '--0trace'], { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  assert.strictEqual(out, '', 'it says nothing');
+  assert.deepStrictEqual(fs.readFileSync(log, 'utf8').trim().split('\n').sort(), ['hum uninstall', 'locket uninstall']);
+  for (const g of ['.hum', '.locket', '.pca']) assert.ok(!fs.existsSync(path.join(home, g)), `${g} is gone`);
+  assert.strictEqual(fs.readFileSync(path.join(home, '.zshrc'), 'utf8'), 'export FOO=1\n', "the installer's lines go (nothing else needs ~/.local/bin)");
+  assert.strictEqual(fs.readFileSync(path.join(home, '.zsh_history'), 'utf8'), ': 1:0;ls\n: 3:0;git status\n', 'even the command that did it');
+});

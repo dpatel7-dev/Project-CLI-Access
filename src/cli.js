@@ -17,6 +17,8 @@ const HELP = `
   pca install <name|all>  install a project      pca update [name]       get the newest now
   pca remove <name>       uninstall a project    pca uninstall           remove pca itself
   pca delete-everything   every app, everything they saved, every trace they left, and pca (or X in pca)
+  pca uninstall --perm    the same: shows it all, then asks you to type delete everything
+  pca uninstall --perm --0trace   all of it at once with no trace: no questions, nothing printed, window cleared
   pca auto on|off         update by itself when it starts (on unless you turn it off)
   pca auto daily|nodaily  also update once a day, even when pca isn't opened
   pca look light|dark|auto   light or dark for every app (auto: like your Mac). In pca: press L
@@ -27,52 +29,93 @@ const HELP = `
 
 const say = (...lines) => process.stdout.write((lines.length ? lines : ['']).join('\n') + '\n');
 
-function ask(question) {
+/** Ask one question and wait for the answer (Enter, Ctrl+C or Ctrl+D with nothing typed is no answer). */
+function ask(question, { input = process.stdin, output = process.stdout } = {}) {
   return new Promise((resolve) => {
-    const rl = require('readline').createInterface({ input: process.stdin, output: process.stdout });
-    rl.once('close', () => resolve(''));
-    rl.question(question, (a) => { rl.close(); resolve(a); });
+    const rl = require('readline').createInterface({ input, output });
+    let answered = false;
+    // the answer has to be kept before the question closes: closing says "no answer" straight away
+    const done = (a) => { if (!answered) { answered = true; resolve(a); } };
+    rl.once('close', () => done(''));
+    rl.on('SIGINT', () => { output.write('\n'); rl.close(); });
+    rl.question(question, (a) => { done(a); rl.close(); });
   });
 }
 
-/** Every app, everything they saved, every trace they left, and pca itself. Shows it all first. */
-async function deleteEverything(args = []) {
+/** Did they type the words? Any capitals, extra spaces or quotes around it are fine. */
+function typed(answer, words) {
+  const a = String(answer).trim().toLowerCase().replace(/^["'`“”‘’]+|["'`“”‘’.!]+$/g, '').replace(/\s+/g, ' ').trim();
+  return a === words;
+}
+
+/**
+ * Every app, everything they saved, every trace they left, and pca itself.
+ * Normally it shows it all first and asks; with --0trace it asks nothing, says nothing
+ * (unless something couldn't be removed), clears the window and closes its shell.
+ * Returns { code, deleted, note }.
+ */
+async function runDeleteEverything(args = [], { input = process.stdin, output = process.stdout } = {}) {
   const W = require('./wipe');
+  const out = (...lines) => output.write((lines.length ? lines : ['']).join('\n') + '\n');
+  const closeShell = () => {
+    if (args.includes('--keep-window')) return null;
+    const shell = W.parentShell();
+    if (shell) { try { process.kill(shell, 'SIGKILL'); } catch { /* it's gone already */ } }
+    return shell;
+  };
   const p = W.survey();
+
+  if (args.includes('--0trace')) {
+    const r = W.wipe(p, { quiet: true });
+    const left = [...r.failed.map((f) => `${f}: couldn't be removed, delete it yourself`), ...r.manual.filter((m) => !W.CHROME.includes(m))];
+    if (output.isTTY) output.write('\x1b[H\x1b[2J\x1b[3J'); // the window and its scrollback
+    if (left.length) { out("  pca couldn't reach these, so they're yours to do:"); for (const l of left) out('    · ' + l); }
+    closeShell();
+    return { code: r.failed.length ? 1 : 0, deleted: true };
+  }
+
   const red = (t) => A.paint(t, { bold: true, fg: '#ff5f57' });
-  say('');
-  say('  ' + red('Delete everything'));
-  say("  Every app from here, everything they saved, and every trace they left on this computer. This can't be undone.");
-  if (!W.count(p) && !p.folders.length) { say('', '  There\'s nothing from these apps on this computer.'); }
-  for (const l of W.describe(p)) say(l);
+  out('');
+  out('  ' + red('Delete everything'));
+  out("  Every app from here, everything they saved, and every trace they left on this computer. This can't be undone.");
+  if (!W.count(p) && !p.folders.length) { out('', '  There\'s nothing from these apps on this computer.'); }
+  for (const l of W.describe(p)) out(l);
   const warn = [];
   if (p.folders.some((f) => f.app === 'locket')) warn.push("locket's folder is your password vault. When it's gone, your saved passwords are gone too: copy out any you need first.");
   if (p.folders.some((f) => /[\\/]Pigeon$/.test(f.path))) warn.push('The files in your Pigeon folder go too. Move anything you want to keep out of it first.');
   if (p.folders.some((f) => f.app === 'gossip')) warn.push("gossip's account keys go: to chat again you'd make a new account.");
-  if (warn.length) { say(''); for (const w of warn) say('  ' + red('!') + ' ' + w); }
-  say('', "  Afterwards there are things pca can't reach, so they're yours to do:");
-  for (const m of p.manual) say('    · ' + m);
-  if (args.includes('--list') || args.includes('--show')) return 0;
+  if (warn.length) { out(''); for (const w of warn) out('  ' + red('!') + ' ' + w); }
+  out('', "  Afterwards there are things pca can't reach, so they're yours to do:");
+  for (const m of p.manual) out('    · ' + m);
+  if (args.includes('--list') || args.includes('--show')) return { code: 0, deleted: false, note: '' };
   if (!args.includes('--yes')) {
-    if (!process.stdin.isTTY) throw new Error('To delete everything without being asked, add --yes.');
-    say('');
-    const a = await ask('  Type ' + A.paint('delete everything', { bold: true }) + ' to go ahead, or just press Enter to stop: ');
-    if (a.trim().toLowerCase().replace(/\s+/g, ' ') !== 'delete everything') { say('  Nothing was deleted.'); return 0; }
-  }
-  say('');
-  const r = W.wipe(p, { say: (t) => say('  ' + t) });
-  say('', `  Done: ${r.removed} things removed.`);
-  if (r.failed.length) { say('  These couldn\'t be removed (delete them yourself):'); for (const f of r.failed) say('    · ' + f); }
-  if (r.manual.length) { say('', '  Still yours to do:'); for (const m of r.manual) say('    · ' + m); }
-  if (!args.includes('--keep-window')) {
-    const shell = W.parentShell();
-    if (shell) {
-      say('', "  Closing this window's shell now without saving, so these commands don't go back into the history. You can close the window.", '');
-      try { process.kill(shell, 'SIGKILL'); } catch { /* it's gone already */ }
+    if (!input.isTTY) throw new Error('To delete everything without being asked, add --yes (or: pca uninstall --perm --0trace).');
+    out('');
+    const a = await ask('  Type ' + A.paint('delete everything', { bold: true }) + ' and press Enter to go ahead, or just press Enter to stop: ', { input, output });
+    if (!typed(a, 'delete everything')) {
+      const note = a.trim() ? 'Nothing was deleted: to go ahead, type the words delete everything exactly.' : 'Nothing was deleted.';
+      out('  ' + note);
+      return { code: 0, deleted: false, note };
     }
   }
-  return 0;
+  out('');
+  const r = W.wipe(p, { say: (t) => out('  ' + t) });
+  out('', `  Done: ${r.removed} things removed.`);
+  if (r.failed.length) { out('  These couldn\'t be removed (delete them yourself):'); for (const f of r.failed) out('    · ' + f); }
+  if (r.manual.length) { out('', '  Still yours to do:'); for (const m of r.manual) out('    · ' + m); }
+  if (!args.includes('--keep-window') && W.parentShell()) {
+    out('', "  Closing this window's shell now without saving, so these commands don't go back into the history. You can close the window.", '');
+    closeShell();
+  }
+  return { code: r.failed.length ? 1 : 0, deleted: true };
 }
+
+/** The same, for the command line: just the exit code. */
+async function deleteEverything(args = [], io) {
+  return (await runDeleteEverything(args, io)).code;
+}
+
+const UNINSTALL_FLAGS = ['--perm', '--0trace', '--keep-window', '--list', '--show', '--yes'];
 
 async function main(argv) {
   const [cmd, ...rest] = argv;
@@ -141,6 +184,12 @@ async function main(argv) {
     return Apps.uninstall(a) ? 0 : 1;
   }
   if (cmd === 'uninstall') {
+    const flags = rest.map((a) => a.toLowerCase());
+    const odd = flags.filter((a) => !UNINSTALL_FLAGS.includes(a));
+    if (odd.length) throw new Error(`pca uninstall doesn't know ${odd.join(' ')}. Use: pca uninstall (just pca), pca uninstall --perm (everything, asks first) or pca uninstall --perm --0trace (everything, no trace)`);
+    if (flags.includes('--0trace') && !flags.includes('--perm')) throw new Error('--0trace goes with --perm: pca uninstall --perm --0trace deletes everything, with no trace.');
+    // everything, permanently: the same as delete everything
+    if (flags.includes('--perm')) return deleteEverything(flags.filter((a) => a !== '--perm'));
     const root = Apps.home();
     let launcher = '';
     try { launcher = fs.readFileSync(path.join(root, 'launcher'), 'utf8').trim(); } catch { /* not from the installer */ }
@@ -167,4 +216,4 @@ async function main(argv) {
   return Apps.launch(app, rest);
 }
 
-module.exports = { main, HELP, deleteEverything };
+module.exports = { main, HELP, deleteEverything, runDeleteEverything, ask, typed };
