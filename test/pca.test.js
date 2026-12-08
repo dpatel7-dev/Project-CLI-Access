@@ -30,8 +30,8 @@ test('knows what is installed and where installs come from', () => {
   const home = fakeHome();
   delete require.cache[require.resolve('../src/apps')];
   const Apps = require('../src/apps');
-  assert.strictEqual(Apps.APPS.length, 19);
-  assert.deepStrictEqual(Apps.APPS.slice(5).map((a) => a.cmd), ['scout', 'roomy', 'hey', 'morph', 'shoo', 'magpie', 'medic', 'flash', 'hum', 'usual', 'locket', 'dicelink', 'tinted', 'dice']);
+  assert.strictEqual(Apps.APPS.length, 20);
+  assert.deepStrictEqual(Apps.APPS.slice(5).map((a) => a.cmd), ['scout', 'roomy', 'hey', 'morph', 'shoo', 'magpie', 'medic', 'flash', 'hum', 'usual', 'locket', 'dicelink', 'tinted', 'helios', 'dice']);
   // (Dice Workstation's installer lives in DiceOS's workstation/ folder)
   assert.strictEqual(Apps.githubUrl(Apps.byId('dice'), 'sh'), 'https://raw.githubusercontent.com/dpatel7-dev/DiceOS/main/workstation/install.sh');
   assert.strictEqual(Apps.installUrl(Apps.byId('dice'), 'sh'), 'https://djp7.pythonanywhere.com/workstation/install.sh');
