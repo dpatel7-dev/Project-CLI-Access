@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.18.0
+- New: **contrail** (Wisp, a little jet with a contrail): jet dogfights with friends. Pick it and your computer hosts a game: it opens in your browser, and friends on the same Wi-Fi or network join by typing the address it shows into theirs. No server to rent. Type `contrail`; Ctrl+C stops the game. It installs straight from GitHub.
+
 ## 1.17.0
 - Fixed: **Delete everything** didn't delete anything. When you typed `delete everything` and pressed Enter, pca lost what you'd typed, so it stopped with "Nothing was deleted" (and in the picker that message vanished at once). Now it goes ahead. Capitals, extra spaces or quotes around the words are fine too. If you stop it from the picker, pca says so instead of just coming back.
 - In the picker, **X** waits for any update running in the background to finish first, so an update can't put an app back halfway through.

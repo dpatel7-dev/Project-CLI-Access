@@ -551,6 +551,34 @@ const APPS = [
       R: '#ffb3b8', M: '#1a1e2a', F: '#ffb048', f: '#e48a34' },
     mascot: 'Cubby',
   },
+  {
+    id: 'contrail', name: 'contrail', cmd: 'contrail', folder: '.contrail', color: '#b48cff', path: '/contrail',
+    about: 'jet dogfights with friends', more: 'host it here · friends on your Wi-Fi join',
+    repo: 'dpatel7-dev/contrail', site: false, // (installs straight from GitHub)
+    grid: [
+      '..........................',
+      '..........................',
+      '..........................',
+      '......TT..................',
+      '......TTt.................',
+      '......TTTt........cC......',
+      '.....bTTTTBBBBBBBcCCCB....',
+      '.....BBBBBBBBBBBBBBBBBBB..',
+      'vv.FfBBBBBBBBBBBBBBEEBBBN.',
+      'ww.ffBBHHHHHBBBBBBBEEBBBNN',
+      'vv.FfBBBBBBBBBBBBBBBBMMBN.',
+      '.....bBBBBBBWWWWWBBBBBBb..',
+      '......bbbbbWWWWWWWbbbbb...',
+      '..........WWWWWWW.........',
+      '...........WWWW...........',
+      '..........................',
+      '..........................',
+    ],
+    // the small picture, made of whole cells (macOS Terminal)
+    mini: ['..T.........', '..TT....cC..', '.bTTBBBBCCB.', 'wFBBBBBBBEBN', 'wfBHHBBBBBMN', '.bBBBWWWBBb.', '..bbWWWWbb..', '.....WW.....'],
+    ink: { B: '#d9e2ef', b: '#97a6bc', H: '#ffffff', C: '#62c8ff', c: '#d8f4ff', T: '#b48cff', t: '#8a63d9', W: '#b3c0d4', E: '#151a22', M: '#151a22', N: '#ff7a59', F: '#ffb048', f: '#f05b28', w: '#f4f7fc', v: '#aab6c8' },
+    mascot: 'Wisp',
+  },
 ];
 
 const byId = (id) => APPS.find((a) => a.id === id || a.cmd === id || a.name === id || (id === 'tree' && a.id === 'tot') || (id === 'tree-of-thought' && a.id === 'tot'));
@@ -587,6 +615,12 @@ function githubUrl(app, kind) {
 function installCommand(app, win = process.platform === 'win32') {
   const a = installUrl(app, win ? 'ps1' : 'sh');
   const b = githubUrl(app, win ? 'ps1' : 'sh');
+  if (app.site === false) {
+    // this one isn't on the website: GitHub only
+    return win
+      ? ['powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', `iex (irm '${b}')`]]
+      : ['sh', ['-c', `s=$(curl -fsSL "${b}") || exit 1; printf '%s\\n' "$s" | sh`]];
+  }
   if (win) {
     return ['powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command',
       `try { $s = irm '${a}' } catch { Write-Host "  The website didn't answer, so this comes from GitHub instead."; $s = irm '${b}' }; iex $s`]];
