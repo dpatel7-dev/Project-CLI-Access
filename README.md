@@ -36,6 +36,7 @@ One command for every project. Type `pca`, pick one with the arrow keys, press E
 | [helios](https://github.com/dpatel7-dev/Helios) | Every Hyperion model in one place: talk to Phaethon-Nyx and it plans, decides and does the sums with Kepler, Hermes and Orion, or call one yourself. For a person or a company | `helios` |
 | [Dice Workstation](https://github.com/dpatel7-dev/DiceOS/tree/main/workstation) | The DiceOS desktop as an app on your Mac: no admin password, and the Mac's own rules stand | `dice` |
 | [contrail](https://github.com/dpatel7-dev/contrail) | jet dogfights: host a game on your computer and friends on the same Wi-Fi join from their browsers | `contrail` |
+| [nudge](https://github.com/dpatel7-dev/nudge) | no more AFK kicks in Roblox: presses a key every few minutes, keeps the computer awake without changing its settings, then sleeps or shuts down if you like | `nudge` |
 
 ## Install
 

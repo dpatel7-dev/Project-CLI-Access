@@ -35,7 +35,7 @@ const SAVED = {
   gossip: 'your account keys, contacts and messages', tot: 'your chats and AI keys', pigeon: 'its settings and keys', tidy: 'its undo history', den: 'its settings and saved versions',
   scout: 'your questions and settings', roomy: 'its settings', hey: 'its settings', morph: 'its Python tools', shoo: 'its settings and YouTube-only certificate', magpie: 'everything you copied',
   medic: 'its diary of your Mac', flash: 'all your study cards', hum: 'your playlists, and music you dropped on it', usual: 'your details and usual orders', locket: 'YOUR PASSWORD VAULT',
-  dicelink: 'its pairing with your Dice PC', tinted: 'your Windows apps, their bottles and all they saved, and Wine', workstation: "Dice Workstation's settings (your own files are never in it)", helios: 'its settings and everything it saved', contrail: 'the lobbies, accounts and stats of games you hosted', pca: 'pca itself',
+  dicelink: 'its pairing with your Dice PC', tinted: 'your Windows apps, their bottles and all they saved, and Wine', workstation: "Dice Workstation's settings (your own files are never in it)", helios: 'its settings and everything it saved', contrail: 'the lobbies, accounts and stats of games you hosted', nudge: 'its settings and how many nudges so far', pca: 'pca itself',
 };
 const EXTRA = [
   ['.djp7', 'the light or dark setting every app shares'],

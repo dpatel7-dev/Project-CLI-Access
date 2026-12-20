@@ -579,6 +579,34 @@ const APPS = [
     ink: { B: '#d9e2ef', b: '#97a6bc', H: '#ffffff', C: '#62c8ff', c: '#d8f4ff', T: '#b48cff', t: '#8a63d9', W: '#b3c0d4', E: '#151a22', M: '#151a22', N: '#ff7a59', F: '#ffb048', f: '#f05b28', w: '#f4f7fc', v: '#aab6c8' },
     mascot: 'Wisp',
   },
+  {
+    id: 'nudge', name: 'nudge', cmd: 'nudge', folder: '.nudge', color: '#5ccf98', path: '/nudge',
+    about: 'no more AFK kicks in Roblox', more: 'a key every few min \u00b7 sleep or shut down after',
+    repo: 'dpatel7-dev/nudge', site: false, // (installs straight from GitHub)
+    grid: [
+      '....................TTtTTT',
+      '.............rRRr...TtTTtT',
+      '............rRRRRRr.TTTtTT',
+      '...........GRRRRRRR.TtTTTt',
+      '..........GGGRRRRRR.TTtTTT',
+      '..........GGCCCECCBBBtTTtT',
+      '..........GGGCCCKKbbTTTtTT',
+      '..........GGGGgGCCC.TtTTTt',
+      '.........GGgGGgGCCCCTTtTTT',
+      '.........GgGGgGGCCCFTtTTtT',
+      '.........GGgGGgGCCCCTTTtTT',
+      '.........YGGgGGGCCCFTtTTTt',
+      '..........YYGGGGCCCCTTtTTT',
+      '...........YYgGGCCC.TtTTtT',
+      '.............ggGgCg.TTTtTT',
+      '...............gggg.TtTTTt',
+      '.................gg.TTtTTT',
+    ],
+    // the small picture, made of whole cells (macOS Terminal)
+    mini: ['.....rRr..Tt', '....rRRRRrTT', '...GGCECCBBt', '...GGGCCKbtT', '..GgGGgCCFTT', '..GgGgGCCCTt', '..YYGGCCCFTT', '....YgggC.tT', '......ggg.TT'],
+    ink: { R: '#e5484d', r: '#b8323a', G: '#6fbf62', g: '#3f8a45', Y: '#d9e35a', C: '#eef0d0', K: '#1d2420', E: '#1d2420', B: '#6b717c', b: '#454a53', F: '#8a9099', T: '#8a6a4f', t: '#5e4634' },
+    mascot: 'Tock',
+  },
 ];
 
 const byId = (id) => APPS.find((a) => a.id === id || a.cmd === id || a.name === id || (id === 'tree' && a.id === 'tot') || (id === 'tree-of-thought' && a.id === 'tot'));
@@ -639,10 +667,14 @@ function install(app) {
 function launch(app, args = []) {
   const st = status(app);
   const exe = (st && st.launcher) || app.cmd;
+  // Ctrl+C is for the app (to stop it); pca stays open and you land back in the picker.
+  const stay = () => {};
+  process.on('SIGINT', stay);
   return new Promise((resolve) => {
+    const done = (code) => { process.off('SIGINT', stay); resolve(code); };
     const child = spawn(exe, args, { stdio: 'inherit', shell: process.platform === 'win32' && /\.cmd$/i.test(exe), env: { ...process.env, PCA_OPENED: '1' } });
-    child.on('error', () => resolve(127));
-    child.on('exit', (code) => resolve(code === null ? 0 : code));
+    child.on('error', () => done(127));
+    child.on('exit', (code) => done(code === null ? 0 : code));
   });
 }
 

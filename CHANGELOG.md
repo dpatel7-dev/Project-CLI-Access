@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.19.0
+- New: **nudge** (Tock, a woodpecker who taps his tree): no more getting kicked for being AFK in Roblox. Every few minutes Tock presses a key in Roblox for you (Jump, a tiny Step, Turn, Wiggle the mouse, or a key you pick), for as long as you choose. If you're in another app he brings Roblox forward for a moment, then puts you back. It can keep the computer awake while it runs without changing your sleep settings, and sleep or shut it down when the time's up (with a minute to cancel). A stats tab sits in the corner of its window. Mac, Windows and Linux. Type `nudge`; it installs straight from GitHub.
+- Ctrl+C inside an app stops just that app: pca stays open and you land back in the picker (it used to close pca too).
+
 ## 1.18.0
 - New: **contrail** (Wisp, a little jet with a contrail): jet dogfights with friends. Pick it and your computer hosts a game: it opens in your browser, and friends on the same Wi-Fi or network join by typing the address it shows into theirs. No server to rent. Type `contrail`; Ctrl+C stops the game. It installs straight from GitHub.
 
