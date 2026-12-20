@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.19.1
+- Windows: a file name with a space in it (`pca pigeon send "my photo.png"`) reaches the app in one piece. It used to arrive as two words.
+- Windows: pca's own tests now run on a real Windows computer, along with every app's (see the Windows check in GitHub's Actions tab).
+
 ## 1.19.0
 - New: **nudge** (Tock, a woodpecker who taps his tree): no more getting kicked for being AFK in Roblox. Every few minutes Tock presses a key in Roblox for you (Jump, a tiny Step, Turn, Wiggle the mouse, or a key you pick), for as long as you choose. If you're in another app he brings Roblox forward for a moment, then puts you back. It can keep the computer awake while it runs without changing your sleep settings, and sleep or shut it down when the time's up (with a minute to cancel). A stats tab sits in the corner of its window. Mac, Windows and Linux. Type `nudge`; it installs straight from GitHub.
 - Ctrl+C inside an app stops just that app: pca stays open and you land back in the picker (it used to close pca too).

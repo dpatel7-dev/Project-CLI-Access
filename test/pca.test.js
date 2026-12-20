@@ -8,20 +8,44 @@ const { PassThrough } = require('stream');
 const { execFileSync } = require('child_process');
 
 const BIN = path.join(__dirname, '..', 'bin', 'pca.js');
+const WIN = process.platform === 'win32';
+process.env.PCA_GITHUB = '0'; // the tests' pretend website is the only place versions come from
 
+/** A pretend home folder. (On Windows the home folder and app data come from USERPROFILE and APPDATA.) */
+function homeEnv(home) {
+  return { HOME: home, USERPROFILE: home, APPDATA: path.join(home, 'AppData', 'Roaming'), LOCALAPPDATA: path.join(home, 'AppData', 'Local'), PCA_HOME: path.join(home, '.pca') };
+}
 function fakeHome() {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'pca-'));
-  process.env.HOME = home;
-  process.env.PCA_HOME = path.join(home, '.pca');
+  Object.assign(process.env, homeEnv(home));
   return home;
 }
 
+/**
+ * A pretend installed app. `script` is what its launcher does, in sh; on
+ * Windows the launcher is a .cmd that does the same: these few things are all
+ * the tests need (exit with a number; write its name and arguments to a file).
+ */
 function plant(home, folder, cmd, version, script) {
   fs.mkdirSync(path.join(home, folder, 'app'), { recursive: true });
   fs.writeFileSync(path.join(home, folder, 'app', 'package.json'), JSON.stringify({ version }));
-  const exe = path.join(home, 'bin', cmd);
-  fs.mkdirSync(path.dirname(exe), { recursive: true });
-  fs.writeFileSync(exe, `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+  let exe;
+  if (WIN) {
+    exe = path.join(home, folder, 'bin', cmd + '.cmd');
+    const lines = ['@echo off', 'set "ARGS=%*"', 'if defined ARGS set "ARGS= %ARGS:"=%"'];
+    for (const part of script.split(';').map((x) => x.trim())) {
+      let m;
+      if ((m = /^exit (\d+)$/.exec(part))) lines.push(`exit /b ${m[1]}`);
+      else if ((m = /^echo "?(\w+)( \$\*)?"? (>>?) "([^"]+)"$/.exec(part))) lines.push(`echo ${m[1]}${m[2] ? '%ARGS%' : ''}${m[3]}"${m[4]}"`);
+      else throw new Error(`plant() doesn't know how to do this on Windows: ${part}`);
+    }
+    fs.mkdirSync(path.dirname(exe), { recursive: true });
+    fs.writeFileSync(exe, lines.join('\r\n') + '\r\n');
+  } else {
+    exe = path.join(home, 'bin', cmd);
+    fs.mkdirSync(path.dirname(exe), { recursive: true });
+    fs.writeFileSync(exe, `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+  }
   fs.writeFileSync(path.join(home, folder, 'launcher'), exe + '\n');
   return exe;
 }
@@ -42,7 +66,7 @@ test('knows what is installed and where installs come from', () => {
   plant(home, '.tot', 'tot', '1.2.3', 'exit 0');
   const st = Apps.status(Apps.byId('tree'));
   assert.strictEqual(st.version, '1.2.3');
-  assert.ok(st.launcher.endsWith('/bin/tot'));
+  assert.ok(st.launcher.split(path.sep).join('/').endsWith(WIN ? '/bin/tot.cmd' : '/bin/tot'));
   assert.strictEqual(Apps.installUrl(Apps.byId('pigeon'), 'sh'), 'https://djp7.pythonanywhere.com/pigeon/install.sh');
   assert.strictEqual(Apps.installUrl(Apps.byId('gossip'), 'ps1'), 'https://djp7.pythonanywhere.com/install.ps1');
   fs.mkdirSync(path.join(home, '.pca'), { recursive: true });
@@ -55,7 +79,7 @@ test('the command line lists, launches and passes arguments through', () => {
   const home = fakeHome();
   const out = path.join(home, 'ran.txt');
   plant(home, '.pigeon', 'pigeon', '1.0.0', `echo "pigeon $*" > "${out}"; exit 3`);
-  const env = { ...process.env, HOME: home, PCA_HOME: path.join(home, '.pca'), NO_COLOR: '1' };
+  const env = { ...process.env, ...homeEnv(home), NO_COLOR: '1' };
   const list = execFileSync('node', [BIN, 'list'], { env, encoding: 'utf8' });
   assert.match(list, /pigeon\s+pigeon\s+v1\.0\.0/);
   assert.match(list, /tot\s+tree of thought\s+not installed/);
@@ -109,6 +133,7 @@ test('keeps everything up to date: finds what is behind and updates it quietly',
   const server = http.createServer((req, res) => {
     if (req.url === '/versions.json') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ gossip: '0.9.0', tot: '1.1.0', pigeon: '2.0.0', pca: '1.0.0' })); }
     if (req.url === '/tot/install.sh') { res.writeHead(200); return res.end(`echo "Downloading Tree of Thought"\nprintf '{"version":"1.1.0"}' > "$HOME/.tot/app/package.json"\necho Done\n`); }
+    if (req.url === '/tot/install.ps1') { res.writeHead(200); return res.end(`Write-Host "Downloading Tree of Thought"\n[IO.File]::WriteAllText("$env:USERPROFILE\\.tot\\app\\package.json", '{"version":"1.1.0"}')\nWrite-Host Done\n`); }
     res.writeHead(404); res.end();
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -153,7 +178,7 @@ test('light or dark for every app: one setting, the right theme, and pages that 
   new Function(Look.body('dark', '/x')); // valid JavaScript
 });
 
-test('delete everything: every trace goes, and nothing that isn\'t ours', () => {
+test('delete everything: every trace goes, and nothing that isn\'t ours', { skip: WIN && 'the Mac and Linux traces (Windows has its own, checked by X in the picker)' }, () => {
   const W = require('../src/wipe');
   const H = fs.mkdtempSync(path.join(os.tmpdir(), 'pca-wipe-'));
   const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'pca-wipe-tmp-'));
@@ -248,8 +273,8 @@ function homeToWipe() {
 
 test('X in the picker: stops when you just press Enter, deletes everything when you type the words', async () => {
   const { home, tmp, log } = homeToWipe();
-  const TMPDIR = process.env.TMPDIR;
-  process.env.TMPDIR = tmp; // so only this test's temporary files are looked at
+  const saved = { TMPDIR: process.env.TMPDIR, TEMP: process.env.TEMP, TMP: process.env.TMP };
+  Object.assign(process.env, { TMPDIR: tmp, TEMP: tmp, TMP: tmp }); // so only this test's temporary files are looked at (TEMP and TMP: Windows)
   try {
     for (const m of ['../src/apps', '../src/app', '../src/cli', '../src/wipe']) delete require.cache[require.resolve(m)];
     const { App } = require('../src/app');
@@ -285,16 +310,17 @@ test('X in the picker: stops when you just press Enter, deletes everything when 
     assert.strictEqual(exited, 0);
     assert.match(screen, /Done: \d+ things removed/);
     assert.deepStrictEqual(fs.readFileSync(log, 'utf8').trim().split('\n').sort(), ['hum uninstall', 'locket uninstall'], "each app's own uninstall ran");
+    if (WIN) for (let i = 0; i < 40 && fs.existsSync(path.join(home, '.pca')); i++) await wait(250); // (Windows: a moment after pca exits)
     for (const g of ['.hum', '.locket', '.pca']) assert.ok(!fs.existsSync(path.join(home, g)), `${g} is gone`);
-    assert.strictEqual(fs.readFileSync(path.join(home, '.zsh_history'), 'utf8'), ': 1:0;ls\n: 3:0;git status\n');
+    if (!WIN) assert.strictEqual(fs.readFileSync(path.join(home, '.zsh_history'), 'utf8'), ': 1:0;ls\n: 3:0;git status\n');
   } finally {
-    if (TMPDIR === undefined) delete process.env.TMPDIR; else process.env.TMPDIR = TMPDIR;
+    for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
   }
 });
 
 test('pca uninstall --perm --0trace: everything, permanently, with no questions and nothing printed', () => {
   const { home, tmp, log } = homeToWipe();
-  const env = { ...process.env, HOME: home, PCA_HOME: path.join(home, '.pca'), TMPDIR: tmp, NO_COLOR: '1' };
+  const env = { ...process.env, ...homeEnv(home), TMPDIR: tmp, TEMP: tmp, TMP: tmp, NO_COLOR: '1' };
   delete env.HISTFILE;
   const fails = (args) => { try { execFileSync('node', [BIN, ...args], { env, stdio: 'pipe' }); return ''; } catch (e) { return String(e.stderr); } };
   // the careful versions don't go ahead on their own
@@ -307,7 +333,15 @@ test('pca uninstall --perm --0trace: everything, permanently, with no questions 
   const out = execFileSync('node', [BIN, 'uninstall', '--perm', '--0trace'], { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   assert.strictEqual(out, '', 'it says nothing');
   assert.deepStrictEqual(fs.readFileSync(log, 'utf8').trim().split('\n').sort(), ['hum uninstall', 'locket uninstall']);
+  if (WIN) { const t = Date.now() + 10000; while (fs.existsSync(path.join(home, '.pca')) && Date.now() < t) execFileSync('ping', ['-n', '2', '127.0.0.1'], { stdio: 'ignore' }); }
   for (const g of ['.hum', '.locket', '.pca']) assert.ok(!fs.existsSync(path.join(home, g)), `${g} is gone`);
+  if (WIN) return; // (the start-up files and the history below are zsh's: Mac and Linux)
   assert.strictEqual(fs.readFileSync(path.join(home, '.zshrc'), 'utf8'), 'export FOO=1\n', "the installer's lines go (nothing else needs ~/.local/bin)");
   assert.strictEqual(fs.readFileSync(path.join(home, '.zsh_history'), 'utf8'), ': 1:0;ls\n: 3:0;git status\n', 'even the command that did it');
+});
+
+test('on Windows, arguments with spaces reach the app in one piece', () => {
+  const A = require('../src/apps');
+  assert.deepStrictEqual(A.runnable('C:\\Users\\Sam Lee\\.pigeon\\bin\\pigeon.cmd', ['send', 'my photo.png'], 'win32'), ['"C:\\Users\\Sam Lee\\.pigeon\\bin\\pigeon.cmd" send "my photo.png"', [], { shell: true }]);
+  assert.deepStrictEqual(A.runnable('/home/sam/.local/bin/pigeon', ['send', 'my photo.png'], 'linux'), ['/home/sam/.local/bin/pigeon', ['send', 'my photo.png'], {}]);
 });

@@ -310,10 +310,10 @@ function wipe(p, { run = defaultRun, say = () => {}, appsFirst = true, quiet = f
   if (appsFirst) {
     for (const a of p.apps) {
       say(`Removing ${a.app.name}…`);
-      const win = p.platform === 'win32';
-      const r = run(a.launcher, a.args, {
+      const [cmd, argv, opts] = Apps.runnable(a.launcher, a.args, p.platform);
+      const r = run(cmd, argv, {
         stdio: [a.input ? 'pipe' : quiet ? 'ignore' : 'inherit', quiet ? 'ignore' : 'inherit', quiet ? 'ignore' : 'inherit'], input: a.input || undefined, timeout: a.app.id === 'shoo' ? 300000 : 120000,
-        shell: win && /\.cmd$/i.test(a.launcher), env: { ...process.env, PCA_OPENED: '1' },
+        ...opts, env: { ...process.env, PCA_OPENED: '1' },
       });
       if (r.status !== 0) say(`  (${a.app.name}'s own uninstall didn't finish; pca removes what it left)`);
       if (r.status !== 0 && a.app.id === 'shoo' && p.platform === 'darwin') {

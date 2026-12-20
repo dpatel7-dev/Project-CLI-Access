@@ -663,6 +663,17 @@ function install(app) {
   return r.status === 0;
 }
 
+/**
+ * How to run a launcher. On Windows a .cmd launcher goes through cmd.exe, which
+ * would split "my photo.png" into two words: so there every part is quoted.
+ * → [command, args, options]
+ */
+function runnable(exe, args, platform = process.platform) {
+  if (platform !== 'win32' || !/\.(cmd|bat)$/i.test(exe)) return [exe, args, {}];
+  const q = (x) => { const v = String(x); return v && !/[\s"&|<>^%()!]/.test(v) ? v : '"' + v.replace(/"/g, '""') + '"'; };
+  return [[exe, ...args].map(q).join(' '), [], { shell: true }];
+}
+
 /** Run an app in this terminal; resolves with its exit code when you leave it. */
 function launch(app, args = []) {
   const st = status(app);
@@ -672,7 +683,8 @@ function launch(app, args = []) {
   process.on('SIGINT', stay);
   return new Promise((resolve) => {
     const done = (code) => { process.off('SIGINT', stay); resolve(code); };
-    const child = spawn(exe, args, { stdio: 'inherit', shell: process.platform === 'win32' && /\.cmd$/i.test(exe), env: { ...process.env, PCA_OPENED: '1' } });
+    const [cmd, argv, opts] = runnable(exe, args);
+    const child = spawn(cmd, argv, { stdio: 'inherit', ...opts, env: { ...process.env, PCA_OPENED: '1' } });
     child.on('error', () => done(127));
     child.on('exit', (code) => done(code === null ? 0 : code));
   });
@@ -697,8 +709,9 @@ async function changes(app, { timeout = 6000 } = {}) {
 function uninstall(app) {
   const st = status(app);
   if (!st) return true;
-  const r = spawnSync(st.launcher || app.cmd, ['uninstall'], { stdio: 'inherit', shell: process.platform === 'win32' });
+  const [cmd, argv, opts] = runnable(st.launcher || app.cmd, ['uninstall']);
+  const r = spawnSync(cmd, argv, { stdio: 'inherit', shell: process.platform === 'win32', ...opts });
   return r.status === 0;
 }
 
-module.exports = { changes, installCommand, githubUrl, APPS, byId, status, install, launch, uninstall, site, home, installUrl, DEFAULT_SITE };
+module.exports = { runnable, changes, installCommand, githubUrl, APPS, byId, status, install, launch, uninstall, site, home, installUrl, DEFAULT_SITE };
