@@ -10,6 +10,10 @@ const { execFileSync } = require('child_process');
 const BIN = path.join(__dirname, '..', 'bin', 'pca.js');
 const WIN = process.platform === 'win32';
 process.env.PCA_GITHUB = '0'; // the tests' pretend website is the only place versions come from
+// …and no real website at all: otherwise the picker's quiet updates would really update the pretend apps
+// (on a computer that can reach djp7.pythonanywhere.com), in the middle of the tests
+const NO_SITE = 'http://127.0.0.1:9';
+process.env.PCA_SITE = NO_SITE;
 
 /** A pretend home folder. (On Windows the home folder and app data come from USERPROFILE and APPDATA.) */
 function homeEnv(home) {
@@ -52,6 +56,7 @@ function plant(home, folder, cmd, version, script) {
 
 test('knows what is installed and where installs come from', () => {
   const home = fakeHome();
+  delete process.env.PCA_SITE; // (the real addresses, for this one)
   delete require.cache[require.resolve('../src/apps')];
   const Apps = require('../src/apps');
   assert.strictEqual(Apps.APPS.length, 22);
@@ -73,6 +78,7 @@ test('knows what is installed and where installs come from', () => {
   fs.writeFileSync(path.join(home, '.pca', 'hub'), 'http://localhost:9/\n');
   assert.strictEqual(Apps.installUrl(Apps.byId('tot'), 'sh'), 'http://localhost:9/tot/install.sh');
   for (const a of Apps.APPS) for (const row of a.grid) for (const ch of row) assert.ok(ch === '.' || ch === ' ' || a.ink[ch], `${a.id} has ink for ${ch}`);
+  process.env.PCA_SITE = NO_SITE;
 });
 
 test('the command line lists, launches and passes arguments through', () => {
@@ -152,7 +158,7 @@ test('keeps everything up to date: finds what is behind and updates it quietly',
     assert.equal(U.autoOn(), false);
     U.setAuto(true);
   } finally {
-    delete process.env.PCA_SITE;
+    process.env.PCA_SITE = NO_SITE;
     server.close();
   }
 });
@@ -309,7 +315,7 @@ test('X in the picker: stops when you just press Enter, deletes everything when 
     await done;
     assert.strictEqual(exited, 0);
     assert.match(screen, /Done: \d+ things removed/);
-    assert.deepStrictEqual(fs.readFileSync(log, 'utf8').trim().split('\n').sort(), ['hum uninstall', 'locket uninstall'], "each app's own uninstall ran");
+    assert.deepStrictEqual(fs.readFileSync(log, 'utf8').trim().split(/\r?\n/).sort(), ['hum uninstall', 'locket uninstall'], "each app's own uninstall ran");
     if (WIN) for (let i = 0; i < 40 && fs.existsSync(path.join(home, '.pca')); i++) await wait(250); // (Windows: a moment after pca exits)
     for (const g of ['.hum', '.locket', '.pca']) assert.ok(!fs.existsSync(path.join(home, g)), `${g} is gone`);
     if (!WIN) assert.strictEqual(fs.readFileSync(path.join(home, '.zsh_history'), 'utf8'), ': 1:0;ls\n: 3:0;git status\n');
@@ -332,7 +338,7 @@ test('pca uninstall --perm --0trace: everything, permanently, with no questions 
   fs.appendFileSync(path.join(home, '.zsh_history'), ': 4:0;pca uninstall --perm --0trace\n');
   const out = execFileSync('node', [BIN, 'uninstall', '--perm', '--0trace'], { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   assert.strictEqual(out, '', 'it says nothing');
-  assert.deepStrictEqual(fs.readFileSync(log, 'utf8').trim().split('\n').sort(), ['hum uninstall', 'locket uninstall']);
+  assert.deepStrictEqual(fs.readFileSync(log, 'utf8').trim().split(/\r?\n/).sort(), ['hum uninstall', 'locket uninstall']);
   if (WIN) { const t = Date.now() + 10000; while (fs.existsSync(path.join(home, '.pca')) && Date.now() < t) execFileSync('ping', ['-n', '2', '127.0.0.1'], { stdio: 'ignore' }); }
   for (const g of ['.hum', '.locket', '.pca']) assert.ok(!fs.existsSync(path.join(home, g)), `${g} is gone`);
   if (WIN) return; // (the start-up files and the history below are zsh's: Mac and Linux)
