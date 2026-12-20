@@ -8,6 +8,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      apps:
+        description: 'Only these apps (their commands, with commas: nudge,medic). Empty: every app.'
+        required: false
+        default: ''
   schedule:
     - cron: '23 9 * * 1'
 
@@ -22,10 +27,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: apps
+        env:
+          ONLY: ${{ github.event.inputs.apps }}
         run: |
-          echo "apps=$(node -e "console.log(JSON.stringify(require('./src/apps').APPS.map((a) => ({ id: a.id, cmd: a.cmd, folder: a.folder, repo: a.repo, dir: a.dir ? a.dir + '/' : '' }))))")" >> "$GITHUB_OUTPUT"
+          echo "apps=$(node -e "const only = (process.env.ONLY || '').split(',').map((x) => x.trim()).filter(Boolean); console.log(JSON.stringify(require('./src/apps').APPS.filter((a) => !only.length || only.includes(a.cmd) || only.includes(a.id)).map((a) => ({ id: a.id, cmd: a.cmd, folder: a.folder, repo: a.repo, dir: a.dir ? a.dir + '/' : '' }))))")" >> "$GITHUB_OUTPUT"
 
   pca:
+    if: ${{ !github.event.inputs.apps || contains(github.event.inputs.apps, 'pca') }}
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
