@@ -300,7 +300,7 @@ const APPS = [
   },
   {
     id: 'medic', name: 'medic', cmd: 'medic', folder: '.medic', color: '#f6a6b8', path: '/medic',
-    about: 'a checkup for your Mac', more: 'slow, hot, battery · Mac only',
+    about: 'a checkup for your computer', more: 'slow, hot, battery · Mac and Windows',
     repo: 'dpatel7-dev/medic',
     grid: [
       '..........................',
@@ -412,7 +412,7 @@ const APPS = [
   },
   {
     id: 'locket', name: 'locket', cmd: 'locket', folder: '.locket', color: '#ef6a1f', path: '/locket',
-    about: "your passwords", more: "Touch ID \u00b7 check-up \u00b7 leaks",
+    about: "your passwords", more: "Touch ID or Windows Hello \u00b7 check-up \u00b7 leaks",
     repo: 'dpatel7-dev/locket',
     grid: [
       '..........................',
@@ -468,7 +468,7 @@ const APPS = [
   },
   {
     id: 'tinted', name: 'tinted', cmd: 'tinted', folder: '.tinted', color: '#ec6f97', path: '/tinted',
-    about: "Windows apps on your Mac", more: "a bottle each \u00b7 Launchpad \u00b7 no password",
+    about: "Windows apps, anywhere", more: "Wine on a Mac \u00b7 an app shelf on Windows \u00b7 no password",
     repo: 'dpatel7-dev/tinted',
     grid: [
       '..........................',
@@ -524,7 +524,7 @@ const APPS = [
   },
   {
     id: 'workstation', name: 'dice workstation', cmd: 'dice', folder: '.dice-workstation', color: '#ff707a', path: '/workstation',
-    about: "your Dice, on any Mac", more: "a gateway to your Dice PC and Dice Cloud \u00b7 leaves nothing behind \u00b7 no admin",
+    about: "your Dice, on any computer", more: "Mac or Windows \u00b7 your Dice PC and Dice Cloud \u00b7 leaves nothing behind \u00b7 no admin",
     repo: 'dpatel7-dev/DiceOS', dir: 'workstation', // (its installer and version live in DiceOS's workstation/ folder)
     grid: [
       '..........................',
@@ -711,6 +711,13 @@ function uninstall(app) {
   if (!st) return true;
   const [cmd, argv, opts] = runnable(st.launcher || app.cmd, ['uninstall']);
   const r = spawnSync(cmd, argv, { stdio: 'inherit', shell: process.platform === 'win32', ...opts });
+  if (process.platform === 'win32' && st.launcher && !fs.existsSync(st.launcher) && status(app)) {
+    // its uninstall went ahead (its command is gone) but its program files are still here: Windows won't
+    // let a program delete itself while it runs (an app's own node.exe). Now that it has stopped, finish
+    // the job (its program files only: what it saved stays as it chose)
+    for (const d of ['app', 'node', 'bin']) { try { fs.rmSync(path.join(st.root, d), { recursive: true, force: true }); } catch { /* still in use */ } }
+    return !status(app);
+  }
   return r.status === 0;
 }
 

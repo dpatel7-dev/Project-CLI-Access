@@ -24,17 +24,17 @@ One command for every project. Type `pca`, pick one with the arrow keys, press E
 | [roomy](https://github.com/dpatel7-dev/roomy) | makes room on your disk, safely (to the Trash first, undo) | `roomy` |
 | [hey](https://github.com/dpatel7-dev/hey) | say what you want to do, get the terminal command, explained | `hey` |
 | [morph](https://github.com/dpatel7-dev/morph) | convert any file to any other, on your own computer (needs Python 3) | `morph` |
-| [shoo](https://github.com/dpatel7-dev/shoo) | blocks ads on your whole Mac, YouTube included | `shoo` |
-| [magpie](https://github.com/dpatel7-dev/magpie) | remembers everything you copy; ⌃⌥V pastes something from earlier (Mac) | `magpie` |
-| [medic](https://github.com/dpatel7-dev/medic) | a checkup for your Mac: why it's slow, hot or low on battery, with safe fixes | `medic` |
+| [shoo](https://github.com/dpatel7-dev/shoo) | blocks ads in your browser, YouTube included (Mac and Windows) | `shoo` |
+| [magpie](https://github.com/dpatel7-dev/magpie) | remembers everything you copy; ⌃⌥V (Ctrl+Alt+V on Windows) pastes something from earlier | `magpie` |
+| [medic](https://github.com/dpatel7-dev/medic) | a checkup for your Mac or PC: why it's slow, hot or low on battery, with safe fixes | `medic` |
 | [flash](https://github.com/dpatel7-dev/flash) | study cards that come back just before you'd forget them; plans for your test date | `flash` |
 | [hum](https://github.com/dpatel7-dev/hum) | your music in a little panel at the side of the screen; playlists, YouTube links | `hum` |
 | [usual](https://github.com/dpatel7-dev/usual) | order the usual: your details, who it's for, what to say on the phone | `usual` |
-| [locket](https://github.com/dpatel7-dev/locket) | a password manager that's easy to use, with Touch ID and a check-up | `locket` |
+| [locket](https://github.com/dpatel7-dev/locket) | a password manager that's easy to use, with Touch ID or Windows Hello and a check-up | `locket` |
 | [dicelink](https://github.com/dpatel7-dev/dicelink) | your Dice PC at home, from anywhere: wakes it up, and a sharp picture with your keys and mouse | `dicelink` |
-| [tinted](https://github.com/dpatel7-dev/tinted) | Windows apps on your Mac, with Wine: a bottle each, their own icons in Launchpad | `tinted` |
+| [tinted](https://github.com/dpatel7-dev/tinted) | Windows apps on your Mac, with Wine (a bottle each, their own icons in Launchpad); on Windows, a shelf for the apps you use | `tinted` |
 | [helios](https://github.com/dpatel7-dev/Helios) | Every Hyperion model in one place: talk to Phaethon-Nyx and it plans, decides and does the sums with Kepler, Hermes and Orion, or call one yourself. For a person or a company | `helios` |
-| [Dice Workstation](https://github.com/dpatel7-dev/DiceOS/tree/main/workstation) | The DiceOS desktop as an app on your Mac: no admin password, and the Mac's own rules stand | `dice` |
+| [Dice Workstation](https://github.com/dpatel7-dev/DiceOS/tree/main/workstation) | The DiceOS desktop as an app on your Mac or Windows PC: no admin password, and the computer's own rules stand | `dice` |
 | [contrail](https://github.com/dpatel7-dev/contrail) | jet dogfights: host a game on your computer and friends on the same Wi-Fi join from their browsers | `contrail` |
 | [nudge](https://github.com/dpatel7-dev/nudge) | no more AFK kicks in Roblox: presses a key every few minutes, keeps the computer awake without changing its settings, then sleeps or shuts down if you like | `nudge` |
 

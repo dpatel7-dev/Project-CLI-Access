@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.20.0
+- **Every app works on Windows now.** New on Windows: medic's checkup, locket and usual unlocking with Windows Hello, magpie's side panel with Ctrl+Alt+V, hum's side panel with Ctrl+Alt+M, tinted as a shelf for your Windows apps (no Wine needed there), flash reading Word files and PDFs, and Dice Workstation. The cards say so.
+- Windows: pca's **X** (delete everything) now deletes pca's own folder too, a moment after pca closes. It used to stay behind.
+- Windows: uninstalling an app from pca finishes the job when the app couldn't delete its own copy of Node while it was running.
+
 ## 1.19.1
 - Windows: a file name with a space in it (`pca pigeon send "my photo.png"`) reaches the app in one piece. It used to arrive as two words.
 - Windows: pca's own tests now run on a real Windows computer, along with every app's (see the Windows check in GitHub's Actions tab).

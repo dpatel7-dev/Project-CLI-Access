@@ -376,7 +376,8 @@ function wipe(p, { run = defaultRun, say = () => {}, appsFirst = true, quiet = f
   if (me) {
     if (p.platform === 'win32') {
       // Windows won't delete a program while it's running: do it a moment after pca exits
-      const child = require('child_process').spawn('cmd', ['/c', `ping -n 3 127.0.0.1 >nul & rmdir /s /q "${me.path}"`], { detached: true, stdio: 'ignore', windowsHide: true });
+      // (as typed: Node would otherwise put backslashes before the quotes, which cmd doesn't understand)
+      const child = require('child_process').spawn('cmd', ['/d', '/c', `ping -n 3 127.0.0.1 >nul & rmdir /s /q "${me.path}"`], { detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true });
       child.unref();
       removed++;
     } else rm(me.path);
