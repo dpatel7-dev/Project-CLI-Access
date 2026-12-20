@@ -1,0 +1,82 @@
+# Every app in pca, on a real Windows computer: installed the way people install
+# it (install.ps1 from GitHub), started, and its own tests run. New apps join by
+# themselves (the list comes from src/apps.js). Runs on every push to main, every
+# Monday, and from the Actions tab (Run workflow).
+name: Windows
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '23 9 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      apps: ${{ steps.apps.outputs.apps }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: apps
+        run: |
+          echo "apps=$(node -e "console.log(JSON.stringify(require('./src/apps').APPS.map((a) => ({ id: a.id, cmd: a.cmd, folder: a.folder, repo: a.repo, dir: a.dir ? a.dir + '/' : '' }))))")" >> "$GITHUB_OUTPUT"
+
+  pca:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests
+        run: npm test
+      - name: Install with install.ps1 (from GitHub, like people do)
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          iex (irm 'https://raw.githubusercontent.com/dpatel7-dev/Project-CLI-Access/main/install.ps1')
+      - name: It starts
+        shell: powershell
+        run: |
+          $pca = Join-Path $env:USERPROFILE '.pca\bin\pca.cmd'
+          & $pca --version; if ($LASTEXITCODE -ne 0) { throw 'pca --version failed' }
+          & $pca list; if ($LASTEXITCODE -ne 0) { throw 'pca list failed' }
+
+  app:
+    needs: list
+    name: ${{ matrix.app.cmd }}
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJson(needs.list.outputs.apps) }}
+    steps:
+      - name: Install with install.ps1 (from GitHub, like people do)
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          iex (irm "https://raw.githubusercontent.com/${{ matrix.app.repo }}/main/${{ matrix.app.dir }}install.ps1")
+      - name: It starts
+        shell: powershell
+        run: |
+          $exe = Join-Path $env:USERPROFILE "${{ matrix.app.folder }}\bin\${{ matrix.app.cmd }}.cmd"
+          if (-not (Test-Path $exe)) { throw "the installer didn't make $exe" }
+          $v = & $exe --version
+          Write-Host "  $v"
+          if ($LASTEXITCODE -ne 0) { throw "${{ matrix.app.cmd }} --version failed" }
+      - name: Get its code
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ matrix.app.repo }}
+          path: src
+      - name: Its tests, on Windows
+        shell: powershell
+        working-directory: src/${{ matrix.app.dir }}
+        run: |
+          $p = Get-Content package.json -Raw | ConvertFrom-Json
+          if (-not $p.scripts -or -not $p.scripts.test) { Write-Host '  (no tests)'; exit 0 }
+          npm test
+          if ($LASTEXITCODE -ne 0) { throw 'tests failed on Windows' }
